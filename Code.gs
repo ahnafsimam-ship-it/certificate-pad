@@ -8,7 +8,8 @@
  *
  * Do not put the password in GitHub or share it in chat.
  */
-const PASSWORD_PROPERTY = 'CERTPAD_SYNC_PASSWORD';
+const PASSWORD_PROPERTY = 
+'CERTPAD_SYNC_PASSWORD';
 function getPassword_() {
   return PropertiesService.getScriptProperties().getProperty(PASSWORD_PROPERTY) || '';
 }
