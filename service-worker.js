@@ -1,5 +1,5 @@
 /* ফাইল বদলালে VERSION বাড়ান, তাহলে ফোনে নতুন কপি আসবে */
-const VERSION = 'certpad-v1';
+const VERSION = 'certpad-v2';
 const ASSETS = [
   './', 'index.html', 'style.css', 'app.js', 'pdf.js', 'manifest.json',
   'lib/hb.js', 'lib/hbjs.js', 'lib/hb.wasm', 'lib/qrcode.js',

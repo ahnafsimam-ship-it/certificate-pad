@@ -22,7 +22,7 @@ const DEFAULTS = {
   family: 'তিনি সম্ভ্রান্ত মুসলিম পরিবারে জন্ম গ্রহণ করিয়াছেন।',
   character: 'আমার জানামতে তাহার স্বভাব চরিত্র ভালো ও নৈতিক চরিত্র সন্তোষজনক। তিনি সমাজ, আইন-শৃঙ্খলা কিংবা রাষ্ট্র বিরোধী কোন কার্যকলাপে জড়িত নহেন।',
   fontSize: 15.5, margin: 36, headerGap: 0, headerSpace: 180,
-  border: true, qr: true, qrPos: 'bottom', verifyUrl: '',
+  border: true, qr: true, watermark: false, qrPos: 'bottom', verifyUrl: '',
 };
 
 /* ---- নিরাপদ local storage ---- */
@@ -99,7 +99,7 @@ function body(v) {
 function makeQR(v) {
   if (!settings.qr) return null;
   const ref = v.ref || 'NOREF';
-  let data = `UNVERIFIED-DRAFT | Ref: ${ref} | ID: ${draftId}`;
+  let data = `${settings.watermark ? 'UNVERIFIED-DRAFT | ' : ''}Ref: ${ref} | ID: ${draftId}`;
   if (/^https:\/\//i.test(settings.verifyUrl)) {
     try {
       const url = new URL(settings.verifyUrl);
@@ -127,6 +127,7 @@ function render() {
   page.style.setProperty('--m', settings.margin + 'px');
   page.style.setProperty('--fs', settings.fontSize + 'px');
   $('frame').hidden = !settings.border;
+  $('watermark').hidden = !settings.watermark;
 
   const logo = store.get(KEY_IMG + 'logo') || 'assets/img/logo.png';
   if ($('logo').getAttribute('src') !== logo) $('logo').src = logo;
@@ -154,7 +155,7 @@ function render() {
     const holder = document.createElement('div');
     holder.innerHTML = qrObject.createSvgTag({ cellSize: 2, margin: 4, scalable: true });
     const caption = document.createElement('div');
-    caption.textContent = 'খসড়া রেফারেন্স (যাচাইকৃত সনদ নয়)';
+    caption.textContent = `রেফারেন্স: ${v.ref || '__________'}`;
     slot.append(holder, caption);
   }
   checkOverflow();
@@ -246,7 +247,7 @@ async function download() {
       const b = page.getBoundingClientRect(), r = svg.getBoundingClientRect(), k = b.width / 794;
       qrBox = { x: (r.left - b.left) / k, y: (r.top - b.top) / k, w: r.width / k };
     }
-    const blob = await CertPDF.build(page, { qr: qrObject, qrBox, watermark: WATERMARK, title: fileName().slice(0, -4) });
+    const blob = await CertPDF.build(page, { qr: qrObject, qrBox, watermark: settings.watermark ? WATERMARK : '', title: fileName().slice(0, -4) });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = fileName();

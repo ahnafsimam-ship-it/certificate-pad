@@ -184,16 +184,18 @@ const CertPDF = (() => {
       ops += 'f\n';
     }
 
-    // Watermark: সব PDF-এ বাধ্যতামূলক
-    const size = 62, angle = -Math.PI / 4.5;
-    const advance = shape('B', watermark).reduce((s, g) => s + g.ax, 0) * size / fonts.B.upem;
-    ops += 'q /GSw gs\n';
-    drawText({
-      text: watermark, key: 'B', size, spacing: 0, color: 'rgb(200,30,30)',
-      x: page.offsetWidth / 2 - Math.cos(angle) * advance / 2,
-      base: page.offsetHeight / 2 - Math.sin(angle) * advance / 2 + 30,
-    }, angle);
-    ops += 'Q\n';
+    // Watermark: সেটিংসে চালু থাকলে
+    if (watermark) {
+      const size = 62, angle = -Math.PI / 4.5;
+      const advance = shape('B', watermark).reduce((s, g) => s + g.ax, 0) * size / fonts.B.upem;
+      ops += 'q /GSw gs\n';
+      drawText({
+        text: watermark, key: 'B', size, spacing: 0, color: 'rgb(200,30,30)',
+        x: page.offsetWidth / 2 - Math.cos(angle) * advance / 2,
+        base: page.offsetHeight / 2 - Math.sin(angle) * advance / 2 + 30,
+      }, angle);
+      ops += 'Q\n';
+    }
 
     // ---- PDF ফাইল গঠন ----
     const enc = new TextEncoder();
