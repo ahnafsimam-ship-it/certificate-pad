@@ -1,10 +1,10 @@
 /* ফাইল বদলালে VERSION বাড়ান, তাহলে ফোনে নতুন কপি আসবে */
-const VERSION = 'certpad-v4';
+const VERSION = 'certpad-v5';
 const ASSETS = [
   './', 'index.html', 'style.css', 'app.js', 'types.js', 'pdf.js', 'manifest.json',
   'lib/hb.js', 'lib/hbjs.js', 'lib/hb.wasm', 'lib/qrcode.js',
-  'assets/fonts/HindSiliguri-Regular.ttf', 'assets/fonts/HindSiliguri-SemiBold.ttf',
-  'assets/fonts/HindSiliguri-Bold.ttf', 'assets/fonts/Tinos-Bold.ttf',
+  'assets/fonts/SolaimanLipi-Regular.ttf', 'assets/fonts/SolaimanLipi-Bold.ttf',
+  'assets/fonts/Tinos-Bold.ttf',
   'assets/img/logo.png', 'assets/img/calligraphy.png', 'assets/img/letterhead-a4.jpg',
   'assets/icons/icon-192.png', 'assets/icons/icon-512.png', 'assets/icons/maskable-512.png'
 ];

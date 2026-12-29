@@ -3,9 +3,8 @@
 'use strict';
 const CertPDF = (() => {
   const FILES = {
-    R: ['assets/fonts/HindSiliguri-Regular.ttf', 'HindSiliguri-Regular'],
-    S: ['assets/fonts/HindSiliguri-SemiBold.ttf', 'HindSiliguri-SemiBold'],
-    B: ['assets/fonts/HindSiliguri-Bold.ttf', 'HindSiliguri-Bold'],
+    R: ['assets/fonts/SolaimanLipi-Regular.ttf', 'SolaimanLipi'],
+    B: ['assets/fonts/SolaimanLipi-Bold.ttf', 'SolaimanLipi-Bold'],
     T: ['assets/fonts/Tinos-Bold.ttf', 'Tinos-Bold'],
   };
   let engine;
@@ -82,7 +81,7 @@ const CertPDF = (() => {
       const cs = getComputedStyle(el);
       const size = parseFloat(cs.fontSize);
       const weight = Number(cs.fontWeight);
-      const hind = weight >= 700 ? 'B' : weight >= 600 ? 'S' : 'R';
+      const bangla = weight >= 600 ? 'B' : 'R';
       const tinos = /^["']?Tinos/.test(cs.fontFamily);
       const add = (start, end) => {
         range.setStart(node, start);
@@ -90,8 +89,8 @@ const CertPDF = (() => {
         const list = [...range.getClientRects()].filter(r => r.width > 0);
         if (list.length !== 1) return false;
         const text = node.data.slice(start, end);
-        let key = tinos ? 'T' : hind;
-        if (key === 'T' && shape('T', text).some(g => g.g === 0)) key = hind;
+        let key = tinos ? 'T' : bangla;
+        if (key === 'T' && shape('T', text).some(g => g.g === 0)) key = bangla;
         const f = engine.fonts[key], b = box(list[0]);
         words.push({
           text, key, size, x: b.x, color: cs.color,

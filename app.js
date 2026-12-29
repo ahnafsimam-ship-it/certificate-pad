@@ -57,11 +57,10 @@ function values() {
 }
 
 const bnDigits = s => s.replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
-function formatDate(iso, digits) {
+function formatDate(iso) {
   if (!iso) return '';
   const [y, m, d] = iso.split('-');
-  const out = `${d}/${m}/${y}`;
-  return digits === 'bn' ? bnDigits(out) : out;
+  return `${d}/${m}/${y}`;
 }
 
 /* ---- Preview ---- */
@@ -92,7 +91,7 @@ function heirTable(v) {
       tr.append(cell);
     }
   };
-  const n = x => (v.digits === 'bn' ? bnDigits(x) : x);
+  const n = bnDigits;
   row(['ক্রমিক', 'ওয়ারিশের নাম', 'সম্পর্ক', 'বয়স'], 'th');
   const heirs = heirList(v);
   (heirs.length ? heirs : [{ name: '__________' }]).forEach((h, i) => row([n(String(i + 1)), h.name, h.relation || '', n(h.age || '')], 'td'));
@@ -103,19 +102,19 @@ function body(v) {
   const address = [
     ['বাসা/হোল্ডিংঃ ', v.house], ['ব্লক/রাস্তাঃ ', v.block], ['গ্রাম/মহল্লাঃ ', v.village],
     ['ডাকঘরঃ ', v.post], ['থানা/উপজেলাঃ ', v.thana], ['জেলাঃ ', v.district],
-  ].filter(([, x]) => x).map(([l, x]) => l + x).join(', ');
+  ].filter(([, x]) => x).map(([l, x]) => l + bnDigits(x)).join(', ');
   const idLabel = v.idType === 'brn' ? 'জন্মনিবন্ধন নং' : 'জাতীয় পরিচয়পত্র নং';
-  const n = x => (v.digits === 'bn' ? bnDigits(x) : x);
+  const n = bnDigits; // সনদের লেখার সব সংখ্যা বাংলায়
   const count = heirList(v).length;
   const map = {
-    'নাম': v.name, 'জন্মতারিখ': formatDate(v.dob, v.digits),
-    'পরিচয়': `${idLabel}ঃ ${v.idNo || '__________'}`,
+    'নাম': v.name, 'জন্মতারিখ': n(formatDate(v.dob)),
+    'পরিচয়': `${idLabel}ঃ ${n(v.idNo) || '__________'}`,
     'পিতার নাম': v.father, 'মাতার নাম': v.mother, 'ঠিকানা': address,
     'বাসিন্দা': v.okResident ? settings.resident : '',
     'পরিবার': v.okFamily ? settings.family : '',
     'চরিত্র': v.okCharacter ? settings.character : '',
     'বসবাস': v.since ? `${n(v.since)} সাল হইতে` : '',
-    'মৃত্যুর তারিখ': formatDate(v.deathDate, v.digits), 'আবেদনকারী': v.applicant,
+    'মৃত্যুর তারিখ': n(formatDate(v.deathDate)), 'আবেদনকারী': v.applicant,
     'ওয়ারিশ সংখ্যা': count ? n(String(count)) : '',
     'অপর নাম': v.otherName, 'প্রথম কাগজ': v.doc1, 'দ্বিতীয় কাগজ': v.doc2,
     'পেশা': v.job, 'আয়': v.income ? n(v.income) : '', 'আয় কথায়': v.incomeWords,
@@ -325,7 +324,7 @@ function recordItem(r) {
   name.textContent = r.data.name;
   const meta = document.createElement('div');
   meta.className = 'meta';
-  meta.textContent = `${typeOf(r.data.type).label} · ${formatDate(r.data.date, r.data.digits)}`;
+  meta.textContent = `${typeOf(r.data.type).label} · ${formatDate(r.data.date)}`;
   const row = document.createElement('div');
   row.className = 'row';
   const open = document.createElement('button');
@@ -417,7 +416,7 @@ function render() {
   $('v-title').textContent = typeText('title');
   $('v-subtitle').textContent = v.type === 'other' && v.otherTitle ? v.otherTitle : typeText('subtitle');
   $('v-ref').textContent = v.ref || '__________';
-  $('v-date').textContent = formatDate(v.date, v.digits) || '__________';
+  $('v-date').textContent = formatDate(v.date) || '__________';
   $('v-body').replaceChildren(...body(v));
 
   page.style.setProperty('--m', settings.margin + 'px');
@@ -451,7 +450,7 @@ function render() {
     const holder = document.createElement('div');
     holder.innerHTML = qrObject.createSvgTag({ cellSize: 2, margin: 4, scalable: true });
     const caption = document.createElement('div');
-    caption.textContent = `রেফারেন্স: ${v.ref || '__________'}`;
+    caption.textContent = 'Please Check Qr';
     slot.append(holder, caption);
   }
   checkOverflow();
@@ -763,4 +762,4 @@ network();
 render();
 updateStats();
 showView();
-document.fonts.load('700 20px "Hind Siliguri"', 'ক').then(() => document.fonts.ready).then(() => { render(); applyZoom(); });
+document.fonts.load('700 20px "SolaimanLipi"', 'ক').then(() => document.fonts.ready).then(() => { render(); applyZoom(); });

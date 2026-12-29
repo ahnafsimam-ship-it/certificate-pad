@@ -80,6 +80,6 @@ Public repository সবাই দেখতে পারে। লোগো, প
 | `pdf.js` | PDF writer: preview-এর অবস্থান মেপে font embed করা A4 PDF |
 | `manifest.json`, `service-worker.js` | install ও offline |
 | `lib/` | harfbuzzjs (বাংলা যুক্তাক্ষর shaping), qrcode-generator |
-| `assets/fonts/` | Hind Siliguri, Tinos (SIL/Apache লাইসেন্স) |
+| `assets/fonts/` | SolaimanLipi, Tinos (SIL/Apache লাইসেন্স) |
 
 সাধারণ PDF library (যেমন jsPDF) বাংলা যুক্তাক্ষর ভেঙে ফেলে, তাই HarfBuzz ব্যবহার করা হয়েছে।
