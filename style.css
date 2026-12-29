@@ -161,3 +161,9 @@ fieldset>label{margin-bottom:8px}
   main,.preview,.stage,#sizer{display:block!important;position:static!important;width:auto!important;height:auto!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;overflow:visible!important;background:none!important;border-radius:0}
   #page{position:relative;transform:none!important;height:1122px;break-inside:avoid}
 }
+
+/* পেশাদার সাজ */
+.bar{box-shadow:0 2px 12px #10284a40}
+.panel .records li,form.card,#applyBox{border-radius:14px;box-shadow:0 2px 12px #10284a14}
+input[readonly]{background:#eef2f7;color:#10284a;font-weight:700}
+#drawer a:active{background:#e8f5ee}

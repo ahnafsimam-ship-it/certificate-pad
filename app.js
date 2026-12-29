@@ -117,7 +117,7 @@ function body(v) {
     'পরিবার': v.okFamily ? settings.family : '',
     'চরিত্র': v.okCharacter ? settings.character : '',
     'বসবাস': v.since ? `${n(v.since)} সাল হইতে` : '',
-    'মৃত্যুর তারিখ': n(formatDate(v.deathDate)), 'আবেদনকারী': v.applicant,
+    'মৃত্যুর তারিখ': n(formatDate(v.type === 'mrito' ? v.diedOn : v.deathDate)), 'আবেদনকারী': v.applicant,
     'ওয়ারিশ সংখ্যা': count ? n(String(count)) : '',
     'অপর নাম': v.otherName, 'প্রথম কাগজ': v.doc1, 'দ্বিতীয় কাগজ': v.doc2,
     'পেশা': v.job, 'আয়': v.income ? n(v.income) : '', 'আয় কথায়': v.incomeWords,
@@ -192,7 +192,7 @@ function applyType() {
   form.querySelectorAll('[data-types]').forEach(f => { f.hidden = !f.dataset.types.split(' ').includes(id); });
   $('typeName').textContent = t.label;
   $('typeHead').style.borderColor = t.color;
-  $('nameLabel').textContent = id === 'warish' ? 'মৃত ব্যক্তির পূর্ণ নাম' : 'ব্যক্তির পূর্ণ নাম';
+  $('nameLabel').textContent = ['warish', 'mrito'].includes(id) ? 'মৃত ব্যক্তির পূর্ণ নাম' : 'ব্যক্তির পূর্ণ নাম';
   for (const name of ['mother']) {
     const el = form.elements[name];
     el.required = id !== 'warish';
@@ -243,7 +243,7 @@ function buildServices() {
   const applyTitle = document.createElement('b');
   applyTitle.textContent = 'আবেদনপত্র';
   apply.append(icon({ color: '#0b7a4b', icon: 'doc' }), applyTitle);
-  $('cards').prepend(apply);
+  $('cards').lastElementChild.before(apply);
   $('menuServices').replaceChildren(...CERT_TYPES.map(t => {
     const a = document.createElement('a');
     a.href = '#s/' + t.id;
@@ -251,6 +251,9 @@ function buildServices() {
     a.textContent = t.label;
     return a;
   }));
+  const link = document.createElement('a');
+  link.href = '#apply'; link.dataset.view = 'apply'; link.textContent = 'আবেদনপত্র';
+  $('menuServices').lastElementChild.before(link);
 }
 function fillHome() {
   for (const k of ['orgName', 'orgSub', 'orgAddress', 'committee']) $('h-' + k).textContent = settings[k];
@@ -264,27 +267,37 @@ function fillHome() {
 /* ---- সংরক্ষিত ফাইল (শুধু এই ডিভাইসে) ---- */
 let editingRef = null;
 const refKey = s => String(s).trim().replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d)).toLowerCase();
-function records() {
+function allRecords() {
   const list = parse(store.get(KEY_RECORDS));
   return Array.isArray(list) ? list : [];
 }
+const records = () => allRecords().filter(r => !r.deleted);
+function merge(a, b) {
+  const map = new Map();
+  for (const r of [...a, ...b]) {
+    const old = map.get(r.draftId);
+    if (!old || r.savedAt > old.savedAt) map.set(r.draftId, r);
+  }
+  return [...map.values()].sort((x, y) => y.savedAt.localeCompare(x.savedAt));
+}
+const putRecords = changes => store.set(KEY_RECORDS, JSON.stringify(merge(allRecords(), changes)));
+const gone = r => ({ ...r, deleted: true, savedAt: new Date().toISOString() });
 const findRecord = ref => records().find(r => refKey(r.data.ref) === refKey(ref));
 
 function saveRecord() {
   const data = values();
-  let list = records();
   const same = findRecord(data.ref);
   const isOwn = same && editingRef !== null && refKey(editingRef) === refKey(data.ref);
   if (same && !isOwn && !confirm(`রেফারেন্স "${data.ref}" নামে আগে একটি ফাইল আছে (${same.data.name})। সেটি বদলে ফেলবেন?`)) return false;
   const old = editingRef === null ? same : findRecord(editingRef);
-  const drop = [refKey(data.ref), editingRef === null ? null : refKey(editingRef)];
-  list = list.filter(r => !drop.includes(refKey(r.data.ref)));
   const now = new Date().toISOString();
-  list.unshift({ data, draftId, createdAt: old?.createdAt || now, savedAt: now });
-  if (!store.set(KEY_RECORDS, JSON.stringify(list))) {
+  const changes = [{ data, draftId, createdAt: old?.createdAt || now, savedAt: now }];
+  if (same && same.draftId !== draftId) changes.push(gone(same));
+  if (!putRecords(changes)) {
     toast('ফাইল সংরক্ষণ করা যায়নি। ডিভাইসের জায়গা পরীক্ষা করুন।', true);
-    return true; // PDF তৈরি আটকাবে না
+    return true;
   }
+  sync();
   setEditing(data.ref);
   saveForm();
   updateStats();
@@ -311,6 +324,13 @@ function setValue(el, value) {
 }
 function openRecord(record) {
   const id = record.data.type || 'prottoyon';
+  if (id === 'apply') {
+    $('applyText').value = record.data.applyText;
+    $('applyName').value = record.data.name;
+    draftId = record.draftId;
+    location.hash = 'apply';
+    return;
+  }
   resetForm(id);
   for (const el of form.elements) {
     if (!el.name || !(el.name in record.data)) continue;
@@ -343,7 +363,7 @@ function recordItem(r) {
   name.textContent = r.data.name;
   const meta = document.createElement('div');
   meta.className = 'meta';
-  meta.textContent = `${typeOf(r.data.type).label} · ${formatDate(r.data.date)}`;
+  meta.textContent = `${r.data.type === 'apply' ? 'আবেদনপত্র' : typeOf(r.data.type).label} · ${formatDate(r.data.date)}`;
   const row = document.createElement('div');
   row.className = 'row';
   const open = document.createElement('button');
@@ -357,7 +377,8 @@ function recordItem(r) {
   del.textContent = 'মুছুন';
   del.onclick = () => {
     if (!confirm(`"${r.data.ref}" ফাইলটি মুছে ফেলবেন?`)) return;
-    store.set(KEY_RECORDS, JSON.stringify(records().filter(x => refKey(x.data.ref) !== refKey(r.data.ref))));
+    putRecords([gone(r)]);
+    sync();
     if (editingRef !== null && refKey(editingRef) === refKey(r.data.ref)) setEditing(null);
     listFiles();
     updateStats();
@@ -385,11 +406,13 @@ let lastHash = null;
 function showView() {
   const hash = location.hash.slice(1);
   const service = CERT_TYPES.find(t => hash === 's/' + t.id);
-  const view = service ? 'form' : hash === 'apply' ? 'form' : ['files', 'edit'].includes(hash) ? hash : 'home';
+  const view = service ? 'form' : hash === 'apply' ? 'form' : ['files', 'edit', 'daily'].includes(hash) ? hash : 'home';
   $('viewHome').hidden = view !== 'home';
   $('viewForm').hidden = view !== 'form';
   $('viewFiles').hidden = view !== 'files';
   $('viewEdit').hidden = view !== 'edit';
+  $('viewDaily').hidden = view !== 'daily';
+  if (view === 'daily') listDay();
   document.querySelector('.actions').hidden = view !== 'form';
   document.body.classList.toggle('noactions', view !== 'form');
   document.body.classList.toggle('apply', isApply());
@@ -416,7 +439,8 @@ function makeQR(v) {
   let data = [settings.watermark ? 'UNVERIFIED-DRAFT' : '', `Ref: ${ref}`, `Name: ${v.name}`,
     v.father && `Father: ${v.father}`, v.mother && `Mother: ${v.mother}`,
     'This Certificate is Valid.'].filter(Boolean).join('\n');
-  if (/^https:\/\//i.test(settings.verifyUrl)) {
+  if (CLOUD_URL) data = `${CLOUD_URL}?v=${draftId}`;
+  else if (/^https:\/\//i.test(settings.verifyUrl)) {
     try {
       const url = new URL(settings.verifyUrl);
       url.searchParams.set('ref', ref);
@@ -564,26 +588,92 @@ function validate() {
 }
 
 function fileName() {
-  if (isApply()) return 'Abedonpotro.pdf';
-  const v = values();
-  const safe = s => s.replace(/[\\/:*?"<>|()\s]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
-  return `Draft_${safe(v.ref)}_${safe(v.name)}.pdf`;
+  const name = isApply() ? $('applyName').value : values().nameEn;
+  const safe = name.replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 60);
+  return `${safe || (isApply() ? 'Abedonpotro' : 'Certificate')}.pdf`;
+}
+
+async function buildBlob() {
+  let qrBox = null;
+  if (qrObject) {
+    const svg = page.querySelector('.qrslot svg');
+    const b = page.getBoundingClientRect(), r = svg.getBoundingClientRect(), k = b.width / 794;
+    qrBox = { x: (r.left - b.left) / k, y: (r.top - b.top) / k, w: r.width / k };
+  }
+  return CertPDF.build(page, { qr: qrObject, qrBox, watermark: settings.watermark ? WATERMARK : '', title: fileName().slice(0, -4) });
+}
+
+/* আবেদনপত্রও দৈনিক তালিকায় জমা হয় */
+function saveApply() {
+  const now = new Date().toISOString();
+  const old = records().find(r => r.draftId === draftId && r.data.type === 'apply');
+  if (!old) draftId = newId();
+  const name = $('applyName').value.trim() || 'আবেদনপত্র';
+  putRecords([{ draftId, createdAt: old?.createdAt || now, savedAt: now,
+    data: { type: 'apply', ref: 'APP-' + draftId, name, date: new Date().toLocaleDateString('en-CA'), applyText: $('applyText').value } }]);
+  sync();
+  return true;
+}
+
+/* ---- অনলাইন সিঙ্ক ও QR যাচাই ---- */
+function passKey(ask) {
+  let key = store.get('certpad.key');
+  if (!key && ask) {
+    key = prompt('সিঙ্ক পাসওয়ার্ড দিন') || '';
+    if (key) store.set('certpad.key', key);
+  }
+  return key;
+}
+async function cloud(body) {
+  const res = await fetch(CLOUD_URL, { method: 'POST', body: JSON.stringify({ key: passKey(), ...body }) });
+  const out = await res.json();
+  if (!out.ok) {
+    if (out.error === 'key') store.del('certpad.key');
+    throw new Error(out.error);
+  }
+  return out;
+}
+async function sync(manual) {
+  if (!CLOUD_URL || !passKey(manual)) {
+    if (manual) toast('অনলাইন সিঙ্ক এখনো চালু করা হয়নি।', true);
+    return;
+  }
+  try {
+    const out = await cloud({ records: allRecords() });
+    putRecords(out.records);
+    updateStats();
+    if (location.hash === '#files') listFiles();
+    if (location.hash === '#daily') listDay();
+    if (manual) toast('সিঙ্ক সম্পন্ন হয়েছে।');
+  } catch {
+    if (manual) toast('সিঙ্ক হয়নি। ইন্টারনেট ও পাসওয়ার্ড দেখুন।', true);
+  }
+}
+async function publish(blob) {
+  if (!CLOUD_URL || isApply() || !passKey(true)) return;
+  const id = draftId, name = fileName();
+  try {
+    blob = blob || await buildBlob();
+    const pdf = await new Promise((done, fail) => {
+      const reader = new FileReader();
+      reader.onload = () => done(reader.result.split(',')[1]);
+      reader.onerror = fail;
+      reader.readAsDataURL(blob);
+    });
+    await cloud({ id, name, pdf });
+  } catch {
+    toast('অনলাইনে জমা হয়নি। QR চালু করতে ইন্টারনেটসহ আবার Save করুন।', true);
+  }
 }
 
 async function download() {
   const btn = $('btnDownload');
   if (btn.getAttribute('aria-busy') === 'true') return;
-  if (!validate() || (!isApply() && !saveRecord())) return;
+  if (!validate() || !(isApply() ? saveApply() : saveRecord())) return;
   btn.setAttribute('aria-busy', 'true');
   btn.textContent = 'PDF তৈরি হচ্ছে…';
   try {
-    let qrBox = null;
-    if (qrObject) {
-      const svg = page.querySelector('.qrslot svg');
-      const b = page.getBoundingClientRect(), r = svg.getBoundingClientRect(), k = b.width / 794;
-      qrBox = { x: (r.left - b.left) / k, y: (r.top - b.top) / k, w: r.width / k };
-    }
-    const blob = await CertPDF.build(page, { qr: qrObject, qrBox, watermark: settings.watermark ? WATERMARK : '', title: fileName().slice(0, -4) });
+    const blob = await buildBlob();
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = fileName();
@@ -592,13 +682,24 @@ async function download() {
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
     toast('PDF ডাউনলোড হয়েছে: ' + a.download);
+    publish(blob);
   } catch (e) {
     console.error(e);
-    toast('PDF তৈরি করা যায়নি। আবার চেষ্টা করুন, অথবা Print → Save as PDF ব্যবহার করুন।', true);
+    toast('PDF তৈরি করা যায়নি। আবার চেষ্টা করুন।', true);
   } finally {
     btn.removeAttribute('aria-busy');
-    btn.textContent = 'Download Draft PDF';
+    btn.textContent = 'Save PDF';
   }
+}
+
+/* ---- দৈনিক তালিকা ---- */
+function listDay() {
+  const pick = $('dayPick');
+  const day = d => new Date(d).toLocaleDateString('en-CA');
+  pick.value = pick.value || day(Date.now());
+  const list = records().filter(r => day(r.createdAt) === pick.value || day(r.savedAt) === pick.value);
+  $('dayCount').textContent = `মোট কাজ: ${bnDigits(String(list.length))}টি`;
+  $('dayList').replaceChildren(...(list.length ? list.map(recordItem) : [emptyItem('এই তারিখে কোনো কাজ নেই।')]));
 }
 
 /* ---- সেটিংস ---- */
@@ -708,14 +809,14 @@ form.addEventListener('submit', e => e.preventDefault());
 $('applyText').oninput = render;
 $('btnReset').onclick = () => { if (isApply()) { $('applyText').value = ''; render(); return; } if (confirm('ফর্মের সব তথ্য মুছে যাবে। চালিয়ে যাবেন?')) { resetForm(); toast('ফর্ম খালি করা হয়েছে।'); } };
 $('clearAll').onclick = () => {
-  if (!confirm('ফর্ম, সেটিংস, আপলোড করা ছবি ও আগের সব ফাইল মুছে যাবে। চালিয়ে যাবেন?')) return;
-  [KEY_SETTINGS, KEY_FORM, KEY_RECORDS, KEY_IMG + 'logo', KEY_IMG + 'letterhead'].forEach(store.del);
+  if (!confirm('ফর্ম, সেটিংস ও আপলোড করা ছবি রিসেট হবে। আগের ফাইল থাকবে। চালিয়ে যাবেন?')) return;
+  [KEY_SETTINGS, KEY_FORM, KEY_IMG + 'logo', KEY_IMG + 'letterhead'].forEach(store.del);
   settings = { ...DEFAULTS, addrVersion: 3 };
   fillSettings();
   settingsForm.querySelectorAll('[type=file]').forEach(i => { i.value = ''; });
   resetForm();
   updateStats();
-  toast('সব ডেটা মুছে ফেলা হয়েছে।');
+  toast('রিসেট হয়েছে।');
 };
 $('btnPreview').onclick = () => {
   if (!validate()) return;
@@ -724,8 +825,8 @@ $('btnPreview').onclick = () => {
   $('preview').scrollIntoView({ behavior: 'smooth' });
 };
 $('btnDownload').onclick = download;
-$('btnPrint').onclick = () => { if (validate() && (isApply() || saveRecord())) window.print(); };
-$('btnSave').onclick = () => { if (validate() && saveRecord()) toast('ফাইলটি সংরক্ষণ হয়েছে।'); };
+$('btnPrint').onclick = () => { if (validate() && (isApply() ? saveApply() : saveRecord())) { window.print(); publish(); } };
+$('btnSave').onclick = () => { if (validate() && saveRecord()) { toast('ফাইলটি সংরক্ষণ হয়েছে।'); publish(); } };
 $('menuBtn').onclick = () => toggleMenu(true);
 $('menuClose').onclick = $('shade').onclick = () => toggleMenu(false);
 $('drawer').addEventListener('click', e => { if (e.target.closest('a')) toggleMenu(false); });
@@ -739,6 +840,24 @@ $('serviceSearch').oninput = e => {
   $('cards').querySelectorAll('a').forEach(a => { a.hidden = !a.dataset.search.includes(q); });
 };
 $('fileSearch').oninput = listFiles;
+$('dayPick').onchange = listDay;
+$('syncNow').onclick = () => sync(true);
+$('backup').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(allRecords())], { type: 'application/json' }));
+  a.download = `NLRC-backup-${new Date().toLocaleDateString('en-CA')}.json`;
+  a.click();
+};
+$('restore').onchange = async e => {
+  try {
+    const list = JSON.parse(await e.target.files[0].text());
+    if (!list.every(r => r.draftId && r.savedAt && r.data) || !putRecords(list)) throw new Error();
+    listFiles(); sync(); toast('ব্যাকআপ ফেরত এসেছে।');
+  } catch { toast('ব্যাকআপ ফাইলটি পড়া যায়নি।', true); }
+};
+addEventListener('online', () => sync());
+document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
+navigator.storage?.persist?.();
 $('findForm').onsubmit = e => {
   e.preventDefault();
   const record = findRecord($('findRef').value);
@@ -789,4 +908,5 @@ fillSettings();
 render();
 updateStats();
 showView();
+sync();
 document.fonts.load('700 20px "SolaimanLipi"', 'ক').then(() => document.fonts.ready).then(() => { render(); applyZoom(); });
