@@ -87,10 +87,30 @@ fieldset{border:1px solid var(--line);border-radius:8px;margin:14px 0 8px}
 @media(min-width:1000px){main{grid-template-columns:minmax(380px,1fr) minmax(0,1.2fr)}.preview{position:sticky;top:8px;align-self:start}}
 @media(prefers-reduced-motion:reduce){.btn{transition:none}.btn:active{transform:none}.btn[aria-busy=true]::before{animation-duration:2.5s}}
 
+.titlebox{flex:1;min-width:0}
+.menubtn{width:48px;height:48px;flex:none;font-size:26px;line-height:1;background:none;border:1px solid #ffffff66;border-radius:10px;color:#fff;cursor:pointer}
+#shade{position:fixed;inset:0;z-index:19;background:#0006}
+#drawer{position:fixed;top:0;bottom:0;left:0;z-index:20;width:min(300px,82vw);background:#fff;box-shadow:4px 0 24px #0004;overflow:auto}
+.drawerhead{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line)}
+#drawer a{display:block;padding:16px;font-weight:600;font-size:17px;color:var(--navy);text-decoration:none;border-bottom:1px solid var(--line)}
+#drawer a[aria-current=page]{background:#e8f5ee;color:var(--green);border-left:5px solid var(--green)}
+.panel{max-width:720px;margin:auto;padding:16px 12px}
+.records{list-style:none;padding:0;margin:12px 0}
+.records li{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;overflow-wrap:anywhere}
+.records .meta{font-size:14px;color:#56637a}
+.records .row{display:flex;gap:8px;margin-top:8px}
+.records .row .btn{flex:1}
+.wideBtn{width:100%;margin-top:12px}
+.stats{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center}
+.stats b{display:block;font-size:24px;color:var(--green);line-height:1.2}
+.stats span{font-size:13px}
+.stats .btn{margin-left:auto}
+.editing{background:#fff4d6;color:#6b4b00}
+
 @page{size:A4 portrait;margin:0}
 @media print{
   html,body{margin:0;padding:0;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .bar,.side,.actions,#toast,.zoom,#overflow{display:none!important}
+  .bar,.side,#drawer,#shade,.panel,.actions,#toast,.zoom,#overflow{display:none!important}
   main,.preview,.stage,#sizer{display:block!important;position:static!important;width:auto!important;height:auto!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;overflow:visible!important;background:none!important;border-radius:0}
   #page{position:relative;transform:none!important;height:1122px;break-inside:avoid}
 }
