@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#10284a">
+<title>প্রত্যয়নপত্র খসড়া</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="assets/icons/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar">
+  <div>
+    <h1>প্রত্যয়নপত্র খসড়া প্যাড</h1>
+    <span id="net" class="net"></span>
+  </div>
+  <button id="install" type="button" class="btn light" hidden>অ্যাপ ইনস্টল</button>
+</header>
+
+<main>
+<div class="side">
+  <form id="form" class="card" novalidate autocomplete="off">
+    <h2>ব্যক্তির তথ্য</h2>
+    <p class="hint"><b class="req">*</b> চিহ্নিত ঘর অবশ্যই পূরণ করতে হবে।</p>
+    <div class="grid">
+      <label>রেফারেন্স নম্বর <b class="req">*</b><input name="ref" required></label>
+      <label>প্যাডের তারিখ <b class="req">*</b><input name="date" type="date" required></label>
+      <label class="wide">ব্যক্তির পূর্ণ নাম <b class="req">*</b><input name="name" required></label>
+      <label>পরিচয়পত্রের ধরন<select name="idType"><option value="nid">জাতীয় পরিচয়পত্র</option><option value="brn">জন্মনিবন্ধন</option></select></label>
+      <label>নম্বর <b class="req">*</b><input name="idNo" inputmode="numeric" required></label>
+      <label>জন্ম তারিখ <b class="req">*</b><input name="dob" type="date" required></label>
+      <label>তারিখের সংখ্যা<select name="digits"><option value="en">English (27/12/2000)</option><option value="bn">বাংলা (২৭/১২/২০০০)</option></select></label>
+      <label>পিতার নাম <b class="req">*</b><input name="father" required></label>
+      <label>মাতার নাম <b class="req">*</b><input name="mother" required></label>
+      <label>বাসা/হোল্ডিং নম্বর<input name="house"></label>
+      <label>ব্লক/রাস্তা<input name="block"></label>
+      <label>গ্রাম/মহল্লা <b class="req">*</b><input name="village" required></label>
+      <label>ডাকঘর<input name="post"></label>
+      <label>থানা/উপজেলা <b class="req">*</b><input name="thana" required></label>
+      <label>জেলা <b class="req">*</b><input name="district" required></label>
+    </div>
+
+    <fieldset>
+      <legend>যাচাই করা বক্তব্য (ঐচ্ছিক)</legend>
+      <p class="hint">কর্তৃপক্ষ নিজে যাচাই করলেই কেবল টিক দিন। টিক না দিলে বাক্যটি প্রত্যয়নপত্রে থাকবে না।</p>
+      <label class="check"><input type="checkbox" name="okResident"> ক্যাম্পের বাসিন্দা হওয়ার বিষয়টি যাচাই করা হয়েছে</label>
+      <label class="check"><input type="checkbox" name="okFamily"> পারিবারিক পরিচয়ের বাক্য যাচাই করা হয়েছে</label>
+      <label class="check"><input type="checkbox" name="okCharacter"> চরিত্র ও আচরণের বাক্য যাচাই করা হয়েছে</label>
+    </fieldset>
+
+    <label class="check"><input type="checkbox" id="remember"> এই ডিভাইসে ফর্মের তথ্য মনে রাখুন (ঐচ্ছিক)</label>
+    <p id="error" class="msg bad" role="alert" hidden></p>
+  </form>
+
+  <details class="card" id="settingsBox">
+    <summary>সেটিংস</summary>
+    <form id="settings" class="grid" autocomplete="off">
+      <label class="wide">প্রতিষ্ঠানের নাম<input name="orgName"></label>
+      <label class="wide">নামের নিচের লাইন<input name="orgSub"></label>
+      <label class="wide">ঠিকানা ও মোবাইল<input name="orgAddress"></label>
+      <label class="wide">Certificate title<input name="title"></label>
+      <label class="wide">কমিটির বাংলা নাম<input name="committee"></label>
+      <label class="wide">কমিটির ঠিকানা<input name="committeeAddress"></label>
+      <label class="wide">প্রযোজ্যতার লাইন<input name="applies"></label>
+      <label class="wide">উপ-শিরোনাম<input name="subtitle"></label>
+      <label class="wide">Default template<textarea name="template" rows="10"></textarea></label>
+      <p class="hint wide">ব্যবহারযোগ্য চিহ্ন: {নাম} {জন্মতারিখ} {পরিচয়} {পিতার নাম} {মাতার নাম} {ঠিকানা} {বাসিন্দা} {পরিবার} {চরিত্র}। নতুন অনুচ্ছেদের জন্য একটি ফাঁকা লাইন দিন।</p>
+      <label class="wide">বাসিন্দা বাক্য<textarea name="resident" rows="2"></textarea></label>
+      <label class="wide">পরিবার বাক্য<textarea name="family" rows="2"></textarea></label>
+      <label class="wide">চরিত্র বাক্য<textarea name="character" rows="4"></textarea></label>
+      <label>Font size <output></output><input type="range" name="fontSize" min="12" max="20" step="0.5"></label>
+      <label>Page margin <output></output><input type="range" name="margin" min="16" max="70"></label>
+      <label>Header spacing <output></output><input type="range" name="headerGap" min="0" max="60"></label>
+      <label>Letterhead header-এর উচ্চতা <output></output><input type="range" name="headerSpace" min="80" max="300"></label>
+      <label class="check"><input type="checkbox" name="border"> Border দেখান</label>
+      <label class="check"><input type="checkbox" name="qr"> QR Code দেখান</label>
+      <label class="wide">QR-এর অবস্থান<select name="qrPos"><option value="bottom">নিচে বাম পাশে</option><option value="header">Header-এর নিচে</option></select></label>
+      <label class="wide">অনুমোদিত verification URL (না থাকলে খালি রাখুন)<input name="verifyUrl" type="url" placeholder="https://"></label>
+      <label class="wide">Logo upload<input type="file" accept="image/*" data-upload="logo"></label>
+      <label class="wide">Letterhead upload (সম্পূর্ণ A4 পাতার ছবি)<input type="file" accept="image/*" data-upload="letterhead"></label>
+      <button type="button" class="btn light" id="removeImages">আপলোড করা ছবি সরান</button>
+      <button type="button" class="btn light" id="defaults">ডিফল্ট সেটিংস</button>
+    </form>
+  </details>
+  <button type="button" class="btn danger" id="clearAll">সব ডেটা মুছুন (Clear All Data)</button>
+</div>
+
+<section class="preview" id="preview">
+  <div class="zoom">
+    <button type="button" class="btn light" id="zoomOut" aria-label="Zoom out">−</button>
+    <button type="button" class="btn light" id="zoomFit">Fit <span id="zoomText"></span></button>
+    <button type="button" class="btn light" id="zoomIn" aria-label="Zoom in">+</button>
+  </div>
+  <div id="overflow" class="msg bad" hidden>লেখা পাতায় ধরছে না। <button type="button" class="btn light" id="autofit">স্বয়ংক্রিয়ভাবে মানিয়ে নিন</button></div>
+  <div class="stage" id="stage"><div id="sizer">
+    <div id="page">
+      <img id="letterhead" data-pdf="img" alt="" hidden>
+      <div id="frame" data-pdf="frame"></div>
+      <div id="content">
+        <div id="head">
+          <img class="calli" src="assets/img/calligraphy.png" data-pdf="img" alt="বিসমিল্লাহ">
+          <div class="org">
+            <img id="logo" src="assets/img/logo.png" data-pdf="img" alt="logo">
+            <div class="orgtext">
+              <div id="v-orgName"></div>
+              <div id="v-orgSub"></div>
+              <div id="v-orgAddress"></div>
+            </div>
+          </div>
+          <div class="rule" data-pdf="rect"></div>
+        </div>
+        <div id="headSpace" hidden></div>
+        <div class="refrow"><span>Ref: <span id="v-ref"></span></span><span>Date: <span id="v-date"></span></span></div>
+        <div id="qrHead" class="qrslot right"></div>
+        <div id="v-title"></div>
+        <div id="v-committee"></div>
+        <div id="v-committeeAddress"></div>
+        <div id="v-applies"></div>
+        <div class="subwrap"><span id="v-subtitle"></span><i data-pdf="rect"></i></div>
+        <div id="v-body"></div>
+        <div class="spacer"></div>
+        <div class="foot">
+          <div id="qrFoot" class="qrslot"></div>
+          <div class="sign"><i data-pdf="rect"></i>চেয়ারম্যান সিল ও স্বাক্ষর</div>
+        </div>
+      </div>
+      <div id="watermark" data-nopdf>খসড়া / অনুমোদনের জন্য</div>
+    </div>
+  </div></div>
+</section>
+</main>
+
+<nav class="actions">
+  <button type="button" class="btn light" id="btnPreview">Preview Certificate</button>
+  <button type="button" class="btn primary" id="btnDownload">Download Draft PDF</button>
+  <button type="button" class="btn navy" id="btnPrint">Print</button>
+  <button type="button" class="btn light" id="btnReset">Reset Form</button>
+</nav>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="lib/hb.js"></script>
+<script src="lib/hbjs.js"></script>
+<script src="lib/qrcode.js"></script>
+<script src="pdf.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

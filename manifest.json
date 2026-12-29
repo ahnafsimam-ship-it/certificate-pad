@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "প্রত্যয়নপত্র খসড়া প্যাড",
+  "short_name": "প্রত্যয়ন প্যাড",
+  "description": "বাংলা ও ইংরেজি প্রত্যয়নপত্রের খসড়া PDF তৈরি",
+  "lang": "bn",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#10284a",
+  "icons": [
+    {"src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "assets/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
