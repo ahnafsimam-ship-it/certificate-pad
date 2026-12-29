@@ -1,0 +1,3 @@
+
+qrcode-generator (c) Kazuhiko Arase, MIT License
+"QR Code" is a registered trademark of DENSO WAVE INCORPORATED.
