@@ -297,12 +297,48 @@ function saveRecord() {
     toast('ফাইল সংরক্ষণ করা যায়নি। ডিভাইসের জায়গা পরীক্ষা করুন।', true);
     return true;
   }
-  sync();
-  setEditing(data.ref);
-  saveForm();
-  updateStats();
-  return true;
-}
+  async function sync(manual) {
+  if (typeof CLOUD_URL === 'undefined' || !CLOUD_URL) {
+    if (manual) toast('config.js লোড হয়নি অথবা CLOUD_URL খালি।', true);
+    return;
+  }
+
+  if (manual && !passKey(true)) {
+    toast('পাসওয়ার্ড না দেওয়ায় সিঙ্ক বন্ধ হয়েছে।', true);
+    return;
+  }
+
+  try {
+    const out = await cloud({ records: allRecords() });
+
+    if (!Array.isArray(out.records)) {
+      throw new Error('invalid_records_response');
+    }
+
+    putRecords(out.records);
+    updateStats();
+
+    if (location.hash === '#files') listFiles();
+    if (location.hash === '#daily') listDay();
+
+    if (manual) toast('সিঙ্ক সম্পন্ন হয়েছে।');
+
+  } catch (err) {
+    console.error('Certificate Pad sync error:', err);
+
+    const message = err.message === 'key'
+      ? 'পাসওয়ার্ড ভুল। আবার সঠিক পাসওয়ার্ড দিন।'
+      : err.message === 'password_not_configured'
+        ? 'Apps Script-এ CERTPAD_SYNC_PASSWORD সেট করা হয়নি।'
+        : err.message === 'cloud_url_missing'
+          ? 'config.js থেকে Cloud URL পাওয়া যায়নি।'
+          : err.message === 'password_missing'
+            ? 'সিঙ্ক পাসওয়ার্ড পাওয়া যায়নি। আবার সিঙ্ক করুন।'
+            : 'সিঙ্ক হয়নি। ইন্টারনেট, পাসওয়ার্ড ও Apps Script deployment পরীক্ষা করুন।';
+
+    if (manual) toast(message, true);
+  }
+
 
 function setEditing(ref) {
   editingRef = ref;
