@@ -79,7 +79,7 @@ fieldset{border:1px solid var(--line);border-radius:8px;margin:14px 0 8px}
 .sign i{display:block;height:1.5px;background:#111;margin-bottom:4px}
 .qrslot{width:172px;text-align:center;font-size:12px;line-height:1.35}
 .qrslot.right{align-self:flex-end;margin-top:6px}
-.qrslot svg{display:block;width:118px;height:118px;margin:auto}
+.qrslot svg{display:block;width:132px;height:132px;margin:auto}
 #watermark{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-40deg);white-space:nowrap;font-size:62px;font-weight:700;color:rgb(200,30,30);opacity:.16;pointer-events:none}
 
 @media(min-width:600px){.grid{grid-template-columns:1fr 1fr}.wide{grid-column:1/-1}.actions{grid-template-columns:repeat(4,1fr)}body{padding-bottom:90px}#toast{bottom:80px}}
@@ -104,6 +104,11 @@ fieldset{border:1px solid var(--line);border-radius:8px;margin:14px 0 8px}
 .stats b{display:block;font-size:24px;color:var(--green);line-height:1.2}
 .stats span{font-size:13px}
 .stats .btn{margin-left:auto}
+#applyBox{display:none}
+.apply #applyBox{display:block}
+.apply .side>:not(#applyBox),.apply .refrow,.apply #qrHead,.apply #v-title,.apply #v-committee,.apply #v-committeeAddress,.apply #v-applies,.apply .subwrap,.apply .foot{display:none!important}
+.apply #v-body{margin-top:20px;text-align:left}
+.apply #v-body p{margin:0;text-indent:0;white-space:pre-wrap;min-height:1.75em}
 .editing{background:#fff4d6;color:#6b4b00}
 
 /* ---- ব্র্যান্ড ও হোম ---- */

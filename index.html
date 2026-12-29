@@ -15,7 +15,7 @@
 <body>
 <header class="bar">
   <button type="button" id="menuBtn" class="menubtn" aria-label="মেনু" aria-expanded="false" aria-controls="drawer">☰</button>
-  <a class="brand" href="#home"><img src="assets/img/logo.png" alt=""><span><h1 id="appName">NON LOCAL RELIEF COMMITTEE</h1><span id="net" class="net"></span></span></a>
+  <a class="brand" href="#home"><img src="assets/img/logo.png" alt=""><span><h1 id="appName">NON LOCAL RELIEF COMMITTEE</h1><span class="net">Ganeve Camp, Mohammadpur, Dhaka-1207.</span></span></a>
   <button id="install" type="button" class="btn light" hidden>অ্যাপ ইনস্টল</button>
 </header>
 
@@ -23,6 +23,7 @@
 <nav id="drawer" aria-label="মেনু" hidden>
   <div class="drawerhead"><b>মেনু</b><button type="button" id="menuClose" class="btn light" aria-label="মেনু বন্ধ করুন">✕</button></div>
   <a href="#home" data-view="home">হোম</a>
+  <a href="#apply" data-view="apply">আবেদনপত্র</a>
   <a href="#files" data-view="files">আগের ফাইল</a>
   <a href="#edit" data-view="edit">সংশোধন</a>
   <p class="drawerlabel">সেবাসমূহ</p>
@@ -76,6 +77,10 @@
 
 <main id="viewForm" hidden>
 <div class="side">
+  <div class="card" id="applyBox">
+    <h2>আবেদনপত্র</h2>
+    <label>আপনার লেখা এখানে পেস্ট করুন<textarea id="applyText" rows="14"></textarea></label>
+  </div>
   <div class="typehead" id="typeHead"><a href="#home" class="back">‹ হোম</a><h2 id="typeName"></h2></div>
   <div id="editBanner" class="msg editing" hidden><span></span> <button type="button" class="btn light" id="cancelEdit">নতুন ফাইল শুরু করুন</button></div>
   <form id="form" class="card" novalidate autocomplete="off">
@@ -87,16 +92,16 @@
       <label>প্যাডের তারিখ <b class="req">*</b><input name="date" type="date" required></label>
       <label class="wide"><span id="nameLabel">ব্যক্তির পূর্ণ নাম</span> <b class="req">*</b><input name="name" required></label>
       <label>পরিচয়পত্রের ধরন<select name="idType"><option value="nid">জাতীয় পরিচয়পত্র</option><option value="brn">জন্মনিবন্ধন</option></select></label>
-      <label>নম্বর <b class="req">*</b><input name="idNo" inputmode="numeric" required></label>
-      <label>জন্ম তারিখ <b class="req">*</b><input name="dob" type="date" required></label>
+      <label>নম্বর (ঐচ্ছিক)<input name="idNo" inputmode="numeric"></label>
+      <label>জন্ম তারিখ (ঐচ্ছিক)<input name="dob" type="date"></label>
       <label>পিতার নাম <b class="req">*</b><input name="father" required></label>
       <label>মাতার নাম <b class="req">*</b><input name="mother" required></label>
       <label>বাসা/হোল্ডিং নম্বর<input name="house"></label>
       <label>ব্লক/রাস্তা<input name="block"></label>
       <label>গ্রাম/মহল্লা <b class="req">*</b><input name="village" required></label>
       <label>ডাকঘর<input name="post"></label>
-      <label>থানা/উপজেলা <b class="req">*</b><input name="thana" required></label>
-      <label>জেলা <b class="req">*</b><input name="district" required></label>
+      <label>থানা/উপজেলা <b class="req">*</b><select name="thana" required><option>মোহাম্মদপুর</option><option>মিরপুর</option></select></label>
+      <label>জেলা <b class="req">*</b><input name="district" value="ঢাকা" required></label>
     </div>
 
     <fieldset data-types="basinda">

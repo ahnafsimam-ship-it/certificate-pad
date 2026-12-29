@@ -7,10 +7,10 @@ const WATERMARK = 'খসড়া / অনুমোদনের জন্য';
 const DEFAULTS = {
   orgName: 'NON LOCAL RELIEF COMMITTEE',
   orgSub: 'UNDER THE SECRETARY, MINISTRY OF LOCAL. GOVERNMENT, DHAKA BANGLADESH',
-  orgAddress: 'Zone #A, Ganeve,Camp Mohammadpur, Dhaka - 1207, Mobile: 01996-851965',
+  orgAddress: 'Zone #A, Ganeve Camp, Mohammadpur, Dhaka-1207, Mobile: 01996-851965',
   title: 'চেয়ারম্যান সার্টিফিকেট',
   committee: 'নন লোকাল রিলিফ কমিটি (এন.এল. আর. সি)',
-  committeeAddress: 'ব্লক-আই, সেক্টর নং-০৯, জেনেভা ক্যাম্প, মোহাম্মদপুর, ঢাকা-১২০৭।',
+  committeeAddress: 'Zone #A, Ganeve Camp, Mohammadpur, Dhaka-1207, Mobile: 01996-851965',
   applies: '(শুধুমাত্র ক্যাম্পের বসবাস কারীর জন্য প্রযোজ্য)',
   subtitle: 'প্রত্যয়ন পত্র',
   template: `এই মর্মে প্রত্যয়ন করা যাইতেছে যে, {নাম}, জন্মতারিখঃ {জন্মতারিখ}, {পরিচয়}, পিতার নামঃ {পিতার নাম}, মাতার নামঃ {মাতার নাম}, বর্তমান ও স্থায়ী ঠিকানাঃ {ঠিকানা}। {বাসিন্দা} {পরিবার} {চরিত্র}
@@ -34,7 +34,9 @@ const store = {
 };
 const parse = s => { try { return JSON.parse(s) || {}; } catch { return {}; } };
 
-let settings = { ...DEFAULTS, ...parse(store.get(KEY_SETTINGS)) };
+const stored = parse(store.get(KEY_SETTINGS));
+if (stored.addrVersion !== 2) { delete stored.orgAddress; delete stored.committeeAddress; } // পুরনো ঠিকানা বাদ
+let settings = { ...DEFAULTS, ...stored, addrVersion: 2 };
 let draftId = newId(), zoom = 0, qrObject = null;
 
 function newId() {
@@ -64,6 +66,7 @@ function formatDate(iso) {
 }
 
 /* ---- Preview ---- */
+const isApply = () => location.hash === '#apply';
 const typeOf = id => CERT_TYPES.find(t => t.id === id) || CERT_TYPES[0];
 const currentType = () => form.elements.type.value || 'prottoyon';
 /* শিরোনাম/উপ-শিরোনাম/template: সেবা অনুযায়ী; প্রত্যয়ন পত্র আগের সেটিংসই ব্যবহার করে */
@@ -123,7 +126,10 @@ function body(v) {
   const optional = ['বাসিন্দা', 'পরিবার', 'চরিত্র', 'বসবাস'].map(nfc);
   const clean = Object.fromEntries(Object.entries(map).map(([k, x]) => [nfc(k), x]));
   const out = [];
-  for (const par of typeText('template').split(/\n\s*\n/)) {
+  let template = typeText('template').normalize('NFC');
+  if (!v.dob) template = template.replace(new RegExp('জন্মতারিখঃ\\s*\\{জন্মতারিখ\\},?\\s*'.normalize('NFC'), 'g'), '');
+  if (!v.idNo) template = template.replace(new RegExp('\\{পরিচয়\\},?\\s*'.normalize('NFC'), 'g'), '');
+  for (const par of template.split(/\n\s*\n/)) {
     const whole = nfc(par.trim());
     if (whole === nfc('{ওয়ারিশ তালিকা}')) { out.push(heirTable(v)); continue; }
     if (whole === nfc('{বক্তব্য}')) {
@@ -187,7 +193,7 @@ function applyType() {
   $('typeName').textContent = t.label;
   $('typeHead').style.borderColor = t.color;
   $('nameLabel').textContent = id === 'warish' ? 'মৃত ব্যক্তির পূর্ণ নাম' : 'ব্যক্তির পূর্ণ নাম';
-  for (const name of ['dob', 'idNo', 'mother']) {
+  for (const name of ['mother']) {
     const el = form.elements[name];
     el.required = id !== 'warish';
     el.parentElement.querySelector('.req').hidden = id === 'warish';
@@ -229,6 +235,15 @@ function buildServices() {
     a.append(icon(t), title, desc);
     return a;
   }));
+  const apply = document.createElement('a');
+  apply.className = 'service';
+  apply.href = '#apply';
+  apply.style.borderBottomColor = '#0b7a4b';
+  apply.dataset.search = 'আবেদনপত্র'.normalize('NFC');
+  const applyTitle = document.createElement('b');
+  applyTitle.textContent = 'আবেদনপত্র';
+  apply.append(icon({ color: '#0b7a4b', icon: 'doc' }), applyTitle);
+  $('cards').prepend(apply);
   $('menuServices').replaceChildren(...CERT_TYPES.map(t => {
     const a = document.createElement('a');
     a.href = '#s/' + t.id;
@@ -290,13 +305,17 @@ function updateStats() {
   $('recentList').replaceChildren(...items);
 }
 
+function setValue(el, value) {
+  if (el.name === 'thana' && value && ![...el.options].some(o => o.value === value)) el.add(new Option(value));
+  el.value = value;
+}
 function openRecord(record) {
   const id = record.data.type || 'prottoyon';
   resetForm(id);
   for (const el of form.elements) {
     if (!el.name || !(el.name in record.data)) continue;
     if (el.type === 'checkbox') el.checked = record.data[el.name];
-    else el.value = record.data[el.name];
+    else setValue(el, record.data[el.name]);
   }
   form.elements.type.value = id;
   buildHeirs();
@@ -366,14 +385,15 @@ let lastHash = null;
 function showView() {
   const hash = location.hash.slice(1);
   const service = CERT_TYPES.find(t => hash === 's/' + t.id);
-  const view = service ? 'form' : ['files', 'edit'].includes(hash) ? hash : 'home';
+  const view = service ? 'form' : hash === 'apply' ? 'form' : ['files', 'edit'].includes(hash) ? hash : 'home';
   $('viewHome').hidden = view !== 'home';
   $('viewForm').hidden = view !== 'form';
   $('viewFiles').hidden = view !== 'files';
   $('viewEdit').hidden = view !== 'edit';
   document.querySelector('.actions').hidden = view !== 'form';
   document.body.classList.toggle('noactions', view !== 'form');
-  const key = service ? hash : view;
+  document.body.classList.toggle('apply', isApply());
+  const key = service || isApply() ? hash : view;
   document.querySelectorAll('#drawer a').forEach(a => {
     if (a.dataset.view === key) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
@@ -384,15 +404,18 @@ function showView() {
     $('findMsg').hidden = true;
     $('refList').replaceChildren(...records().map(r => new Option(r.data.name, r.data.ref)));
   }
-  if (service) { setType(service.id); render(); applyZoom(); }
+  if (service) setType(service.id);
+  if (view === 'form') { render(); applyZoom(); }
   if (hash !== lastHash) scrollTo(0, 0);
   lastHash = hash;
 }
 
 function makeQR(v) {
-  if (!settings.qr) return null;
+  if (!settings.qr || isApply()) return null;
   const ref = v.ref || 'NOREF';
-  let data = `${settings.watermark ? 'UNVERIFIED-DRAFT | ' : ''}Ref: ${ref} | ID: ${draftId}`;
+  let data = [settings.watermark ? 'UNVERIFIED-DRAFT' : '', `Ref: ${ref}`, `Name: ${v.name}`,
+    v.father && `Father: ${v.father}`, v.mother && `Mother: ${v.mother}`,
+    'This Certificate is Valid.'].filter(Boolean).join('\n');
   if (/^https:\/\//i.test(settings.verifyUrl)) {
     try {
       const url = new URL(settings.verifyUrl);
@@ -417,7 +440,7 @@ function render() {
   $('v-subtitle').textContent = v.type === 'other' && v.otherTitle ? v.otherTitle : typeText('subtitle');
   $('v-ref').textContent = v.ref || '__________';
   $('v-date').textContent = formatDate(v.date) || '__________';
-  $('v-body').replaceChildren(...body(v));
+  $('v-body').replaceChildren(...(isApply() ? $('applyText').value.split('\n').map(paragraph) : body(v)));
 
   page.style.setProperty('--m', settings.margin + 'px');
   page.style.setProperty('--fs', settings.fontSize + 'px');
@@ -450,8 +473,12 @@ function render() {
     const holder = document.createElement('div');
     holder.innerHTML = qrObject.createSvgTag({ cellSize: 2, margin: 4, scalable: true });
     const caption = document.createElement('div');
-    caption.textContent = 'Please Check Qr';
+    caption.textContent = 'Scan to Verify';
     slot.append(holder, caption);
+  }
+  // আবেদনপত্রে লম্বা লেখা নিজে থেকেই ছোট হয়ে পাতায় বসে
+  if (isApply()) {
+    for (let fs = settings.fontSize; fs > 10 && isOverflowing();) page.style.setProperty('--fs', (fs -= 0.5) + 'px');
   }
   checkOverflow();
 }
@@ -490,6 +517,12 @@ const stepZoom = f => {
 
 /* ---- যাচাই ---- */
 function validate() {
+  if (isApply()) {
+    render();
+    const problem = !$('applyText').value.trim() ? 'আগে আবেদনের লেখা দিন।' : isOverflowing() ? 'লেখা এক পাতায় ধরছে না। কিছু লেখা কমান।' : '';
+    if (problem) toast(problem, true);
+    return !problem;
+  }
   let first = null;
   form.querySelectorAll('.field-error').forEach(e => e.remove());
   for (const el of form.elements) {
@@ -531,6 +564,7 @@ function validate() {
 }
 
 function fileName() {
+  if (isApply()) return 'Abedonpotro.pdf';
   const v = values();
   const safe = s => s.replace(/[\\/:*?"<>|()\s]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
   return `Draft_${safe(v.ref)}_${safe(v.name)}.pdf`;
@@ -539,7 +573,7 @@ function fileName() {
 async function download() {
   const btn = $('btnDownload');
   if (btn.getAttribute('aria-busy') === 'true') return;
-  if (!validate() || !saveRecord()) return;
+  if (!validate() || (!isApply() && !saveRecord())) return;
   btn.setAttribute('aria-busy', 'true');
   btn.textContent = 'PDF তৈরি হচ্ছে…';
   try {
@@ -632,7 +666,7 @@ $('removeImages').onclick = () => {
 };
 $('defaults').onclick = () => {
   if (!confirm('সব সেটিংস ডিফল্টে ফিরবে। চালিয়ে যাবেন?')) return;
-  settings = { ...DEFAULTS };
+  settings = { ...DEFAULTS, addrVersion: 2 };
   store.del(KEY_SETTINGS);
   fillSettings();
   render();
@@ -671,11 +705,12 @@ form.addEventListener('input', e => {
 });
 form.addEventListener('submit', e => e.preventDefault());
 
-$('btnReset').onclick = () => { if (confirm('ফর্মের সব তথ্য মুছে যাবে। চালিয়ে যাবেন?')) { resetForm(); toast('ফর্ম খালি করা হয়েছে।'); } };
+$('applyText').oninput = render;
+$('btnReset').onclick = () => { if (isApply()) { $('applyText').value = ''; render(); return; } if (confirm('ফর্মের সব তথ্য মুছে যাবে। চালিয়ে যাবেন?')) { resetForm(); toast('ফর্ম খালি করা হয়েছে।'); } };
 $('clearAll').onclick = () => {
   if (!confirm('ফর্ম, সেটিংস, আপলোড করা ছবি ও আগের সব ফাইল মুছে যাবে। চালিয়ে যাবেন?')) return;
   [KEY_SETTINGS, KEY_FORM, KEY_RECORDS, KEY_IMG + 'logo', KEY_IMG + 'letterhead'].forEach(store.del);
-  settings = { ...DEFAULTS };
+  settings = { ...DEFAULTS, addrVersion: 2 };
   fillSettings();
   settingsForm.querySelectorAll('[type=file]').forEach(i => { i.value = ''; });
   resetForm();
@@ -689,7 +724,7 @@ $('btnPreview').onclick = () => {
   $('preview').scrollIntoView({ behavior: 'smooth' });
 };
 $('btnDownload').onclick = download;
-$('btnPrint').onclick = () => { if (validate() && saveRecord()) window.print(); };
+$('btnPrint').onclick = () => { if (validate() && (isApply() || saveRecord())) window.print(); };
 $('btnSave').onclick = () => { if (validate() && saveRecord()) toast('ফাইলটি সংরক্ষণ হয়েছে।'); };
 $('menuBtn').onclick = () => toggleMenu(true);
 $('menuClose').onclick = $('shade').onclick = () => toggleMenu(false);
@@ -731,15 +766,8 @@ $('install').onclick = async () => {
 };
 addEventListener('appinstalled', () => { $('install').hidden = true; toast('অ্যাপ ইনস্টল হয়েছে।'); });
 
-let offlineReady = false;
-function network() {
-  $('net').textContent = !navigator.onLine ? '● অফলাইনে চলছে' : offlineReady ? '● অফলাইনে ব্যবহারের জন্য প্রস্তুত' : '● অনলাইন';
-}
-addEventListener('online', network);
-addEventListener('offline', network);
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('service-worker.js').catch(() => toast('অফলাইন সুবিধা চালু করা যায়নি।', true));
-  navigator.serviceWorker.ready.then(() => { offlineReady = true; network(); });
 }
 
 /* ---- শুরু ---- */
@@ -747,7 +775,7 @@ const saved = parse(store.get(KEY_FORM));
 for (const el of form.elements) {
   if (el.name && el.name in saved) {
     if (el.type === 'checkbox') el.checked = saved[el.name];
-    else el.value = saved[el.name];
+    else setValue(el, saved[el.name]);
     $('remember').checked = true;
   }
 }
@@ -758,7 +786,6 @@ if (!form.elements.date.value) form.elements.date.value = new Date().toLocaleDat
 buildServices();
 applyType();
 fillSettings();
-network();
 render();
 updateStats();
 showView();
