@@ -10,7 +10,7 @@ const DEFAULTS = {
   orgAddress: 'Zone #A, Ganeve Camp, Mohammadpur, Dhaka-1207, Mobile: 01996-851965',
   title: 'চেয়ারম্যান সার্টিফিকেট',
   committee: 'নন লোকাল রিলিফ কমিটি (এন.এল. আর. সি)',
-  committeeAddress: 'Zone #A, Ganeve Camp, Mohammadpur, Dhaka-1207, Mobile: 01996-851965',
+  committeeAddress: 'ব্লক-আই, সেক্টর নং-০৯, জেনেভা ক্যাম্প, মোহাম্মদপুর, ঢাকা-১২০৭।',
   applies: '(শুধুমাত্র ক্যাম্পের বসবাস কারীর জন্য প্রযোজ্য)',
   subtitle: 'প্রত্যয়ন পত্র',
   template: `এই মর্মে প্রত্যয়ন করা যাইতেছে যে, {নাম}, জন্মতারিখঃ {জন্মতারিখ}, {পরিচয়}, পিতার নামঃ {পিতার নাম}, মাতার নামঃ {মাতার নাম}, বর্তমান ও স্থায়ী ঠিকানাঃ {ঠিকানা}। {বাসিন্দা} {পরিবার} {চরিত্র}
@@ -35,8 +35,8 @@ const store = {
 const parse = s => { try { return JSON.parse(s) || {}; } catch { return {}; } };
 
 const stored = parse(store.get(KEY_SETTINGS));
-if (stored.addrVersion !== 2) { delete stored.orgAddress; delete stored.committeeAddress; } // পুরনো ঠিকানা বাদ
-let settings = { ...DEFAULTS, ...stored, addrVersion: 2 };
+if (stored.addrVersion !== 3) { delete stored.orgAddress; delete stored.committeeAddress; } // পুরনো ঠিকানা বাদ
+let settings = { ...DEFAULTS, ...stored, addrVersion: 3 };
 let draftId = newId(), zoom = 0, qrObject = null;
 
 function newId() {
@@ -666,7 +666,7 @@ $('removeImages').onclick = () => {
 };
 $('defaults').onclick = () => {
   if (!confirm('সব সেটিংস ডিফল্টে ফিরবে। চালিয়ে যাবেন?')) return;
-  settings = { ...DEFAULTS, addrVersion: 2 };
+  settings = { ...DEFAULTS, addrVersion: 3 };
   store.del(KEY_SETTINGS);
   fillSettings();
   render();
@@ -710,7 +710,7 @@ $('btnReset').onclick = () => { if (isApply()) { $('applyText').value = ''; rend
 $('clearAll').onclick = () => {
   if (!confirm('ফর্ম, সেটিংস, আপলোড করা ছবি ও আগের সব ফাইল মুছে যাবে। চালিয়ে যাবেন?')) return;
   [KEY_SETTINGS, KEY_FORM, KEY_RECORDS, KEY_IMG + 'logo', KEY_IMG + 'letterhead'].forEach(store.del);
-  settings = { ...DEFAULTS, addrVersion: 2 };
+  settings = { ...DEFAULTS, addrVersion: 3 };
   fillSettings();
   settingsForm.querySelectorAll('[type=file]').forEach(i => { i.value = ''; });
   resetForm();
