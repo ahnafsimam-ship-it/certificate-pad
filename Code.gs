@@ -9,7 +9,7 @@
  * Do not put the password in GitHub or share it in chat.
  */
 const DATA_FOLDER_NAME = 'NLRC-Data';
-const PASSWORD_PROPERTY = 'CERTPAD_SYNC_PASSWORD';
+const PASSWORD_PROPERTY = 'NLRC2026Saifan00@;
 
 function getPassword_() {
   return PropertiesService.getScriptProperties().getProperty(PASSWORD_PROPERTY) || '';
