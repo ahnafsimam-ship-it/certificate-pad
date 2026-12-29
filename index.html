@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#10284a">
-<title>প্রত্যয়নপত্র খসড়া</title>
+<title>NON LOCAL RELIEF COMMITTEE | সনদ সেবা</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="assets/icons/icon-192.png">
 <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
@@ -15,20 +15,46 @@
 <body>
 <header class="bar">
   <button type="button" id="menuBtn" class="menubtn" aria-label="মেনু" aria-expanded="false" aria-controls="drawer">☰</button>
-  <div class="titlebox">
-    <h1>প্রত্যয়নপত্র খসড়া প্যাড</h1>
-    <span id="net" class="net"></span>
-  </div>
+  <a class="brand" href="#home"><img src="assets/img/logo.png" alt=""><span><h1 id="appName">NON LOCAL RELIEF COMMITTEE</h1><span id="net" class="net"></span></span></a>
   <button id="install" type="button" class="btn light" hidden>অ্যাপ ইনস্টল</button>
 </header>
 
 <div id="shade" hidden></div>
 <nav id="drawer" aria-label="মেনু" hidden>
   <div class="drawerhead"><b>মেনু</b><button type="button" id="menuClose" class="btn light" aria-label="মেনু বন্ধ করুন">✕</button></div>
-  <a href="#home" data-view="home">🏠 ডেশবোর্ড / হোম</a>
-  <a href="#files" data-view="files">📁 আগের ফাইল</a>
-  <a href="#edit" data-view="edit">✏️ সংশোধন</a>
+  <a href="#home" data-view="home">হোম</a>
+  <a href="#files" data-view="files">আগের ফাইল</a>
+  <a href="#edit" data-view="edit">সংশোধন</a>
+  <p class="drawerlabel">সেবাসমূহ</p>
+  <div id="menuServices"></div>
 </nav>
+
+<section id="viewHome">
+  <div class="hero">
+    <div class="herocard">
+      <img class="hcalli" src="assets/img/calligraphy.png" alt="বিসমিল্লাহ">
+      <img class="hlogo" src="assets/img/logo.png" alt="লোগো">
+      <h2 id="h-orgName"></h2>
+      <p class="hsub" id="h-orgSub"></p>
+      <p class="haddr" id="h-orgAddress"></p>
+      <p class="hbn" id="h-committee"></p>
+    </div>
+    <div class="herobtns">
+      <a class="btn primary" href="#home" id="goServices">সেবা নির্বাচন করুন</a>
+      <a class="btn light" id="callBtn">ফোন করুন</a>
+    </div>
+  </div>
+  <div class="wrap">
+    <h3 id="services">সনদ ও প্রত্যয়ন সেবাসমূহ</h3>
+    <input id="serviceSearch" type="search" placeholder="সেবা খুঁজুন (যেমন: ওয়ারিশ)" aria-label="সেবা খুঁজুন">
+    <div id="cards" class="cards"></div>
+    <h3>সাম্প্রতিক ফাইল <span id="statTotal" class="count"></span></h3>
+    <ul id="recentList" class="records"></ul>
+    <h3>কীভাবে ব্যবহার করবেন</h3>
+    <ol class="steps"><li>সেবা নির্বাচন করুন</li><li>তথ্য পূরণ করে যাচাই করুন</li><li>PDF ডাউনলোড বা প্রিন্ট করুন</li></ol>
+  </div>
+  <footer><b id="f-orgName"></b><span id="f-orgAddress"></span></footer>
+</section>
 
 <section id="viewFiles" class="panel" hidden>
   <h2>আগের ফাইল</h2>
@@ -48,21 +74,18 @@
   <p id="findMsg" class="msg bad" role="alert" hidden></p>
 </section>
 
-<main id="viewHome">
+<main id="viewForm" hidden>
 <div class="side">
-  <div class="card stats">
-    <div><b id="statTotal">0</b><span>মোট ফাইল</span></div>
-    <div><b id="statToday">0</b><span>আজ সংরক্ষিত</span></div>
-    <button type="button" class="btn primary" id="newCert">+ নতুন প্রত্যয়নপত্র</button>
-  </div>
-  <div id="editBanner" class="msg editing" hidden><span></span> <button type="button" class="btn light" id="cancelEdit">সংশোধন বাতিল</button></div>
+  <div class="typehead" id="typeHead"><a href="#home" class="back">‹ হোম</a><h2 id="typeName"></h2></div>
+  <div id="editBanner" class="msg editing" hidden><span></span> <button type="button" class="btn light" id="cancelEdit">নতুন ফাইল শুরু করুন</button></div>
   <form id="form" class="card" novalidate autocomplete="off">
     <h2>ব্যক্তির তথ্য</h2>
+    <input type="hidden" name="type" value="prottoyon">
     <p class="hint"><b class="req">*</b> চিহ্নিত ঘর অবশ্যই পূরণ করতে হবে।</p>
     <div class="grid">
       <label>রেফারেন্স নম্বর <b class="req">*</b><input name="ref" required></label>
       <label>প্যাডের তারিখ <b class="req">*</b><input name="date" type="date" required></label>
-      <label class="wide">ব্যক্তির পূর্ণ নাম <b class="req">*</b><input name="name" required></label>
+      <label class="wide"><span id="nameLabel">ব্যক্তির পূর্ণ নাম</span> <b class="req">*</b><input name="name" required></label>
       <label>পরিচয়পত্রের ধরন<select name="idType"><option value="nid">জাতীয় পরিচয়পত্র</option><option value="brn">জন্মনিবন্ধন</option></select></label>
       <label>নম্বর <b class="req">*</b><input name="idNo" inputmode="numeric" required></label>
       <label>জন্ম তারিখ <b class="req">*</b><input name="dob" type="date" required></label>
@@ -77,7 +100,40 @@
       <label>জেলা <b class="req">*</b><input name="district" required></label>
     </div>
 
-    <fieldset>
+    <fieldset data-types="basinda">
+      <legend>বসবাস</legend>
+      <label>কোন সাল থেকে বসবাস (ঐচ্ছিক)<input name="since" inputmode="numeric"></label>
+    </fieldset>
+    <fieldset data-types="warish">
+      <legend>ওয়ারিশ সংক্রান্ত তথ্য</legend>
+      <label>মৃত্যুর তারিখ <b class="req">*</b><input name="deathDate" type="date" required></label>
+      <label>আবেদনকারীর নাম <b class="req">*</b><input name="applicant" required></label>
+      <textarea name="heirs" hidden></textarea>
+      <div id="heirRows"></div>
+      <button type="button" class="btn light wideBtn" id="addHeir">+ ওয়ারিশ যোগ করুন</button>
+    </fieldset>
+    <fieldset data-types="same">
+      <legend>দুই নামের তথ্য</legend>
+      <label>অপর নাম <b class="req">*</b><input name="otherName" required></label>
+      <label>যে কাগজে উপরের নাম আছে <b class="req">*</b><input name="doc1" placeholder="যেমন: জাতীয় পরিচয়পত্র" required></label>
+      <label>যে কাগজে অপর নাম আছে <b class="req">*</b><input name="doc2" placeholder="যেমন: শিক্ষা সনদ" required></label>
+    </fieldset>
+    <fieldset data-types="income">
+      <legend>আয়ের তথ্য</legend>
+      <label>পেশা <b class="req">*</b><input name="job" required></label>
+      <label>মাসিক আয় (টাকা) <b class="req">*</b><input name="income" inputmode="numeric" required></label>
+      <label>আয় কথায় <b class="req">*</b><input name="incomeWords" placeholder="যেমন: পনের হাজার" required></label>
+    </fieldset>
+    <fieldset data-types="other">
+      <legend>আপনার সনদ</legend>
+      <label>সনদের শিরোনাম <b class="req">*</b><input name="otherTitle" required></label>
+      <label>মূল বক্তব্য <b class="req">*</b><textarea name="otherText" rows="5" required></textarea></label>
+    </fieldset>
+    <fieldset data-types="nagorik warish basinda same voter income other">
+      <legend>যাচাই</legend>
+      <label class="check"><input type="checkbox" name="okVerified" required> তথ্য ও কাগজপত্র যাচাই করা হয়েছে <b class="req">*</b></label>
+    </fieldset>
+    <fieldset data-types="prottoyon">
       <legend>যাচাই করা বক্তব্য (ঐচ্ছিক)</legend>
       <p class="hint">কর্তৃপক্ষ নিজে যাচাই করলেই কেবল টিক দিন। টিক না দিলে বাক্যটি প্রত্যয়নপত্রে থাকবে না।</p>
       <label class="check"><input type="checkbox" name="okResident"> ক্যাম্পের বাসিন্দা হওয়ার বিষয়টি যাচাই করা হয়েছে</label>
@@ -93,6 +149,7 @@
 
   <details class="card" id="settingsBox">
     <summary>সেটিংস</summary>
+    <p class="hint">শিরোনাম, উপ-শিরোনাম ও template বদলালে শুধু খোলা সেবাটিতে বদলাবে।</p>
     <form id="settings" class="grid" autocomplete="off">
       <label class="wide">প্রতিষ্ঠানের নাম<input name="orgName"></label>
       <label class="wide">নামের নিচের লাইন<input name="orgSub"></label>
@@ -103,7 +160,7 @@
       <label class="wide">প্রযোজ্যতার লাইন<input name="applies"></label>
       <label class="wide">উপ-শিরোনাম<input name="subtitle"></label>
       <label class="wide">Default template<textarea name="template" rows="10"></textarea></label>
-      <p class="hint wide">ব্যবহারযোগ্য চিহ্ন: {নাম} {জন্মতারিখ} {পরিচয়} {পিতার নাম} {মাতার নাম} {ঠিকানা} {বাসিন্দা} {পরিবার} {চরিত্র}। নতুন অনুচ্ছেদের জন্য একটি ফাঁকা লাইন দিন।</p>
+      <p class="hint wide">{নাম}, {ঠিকানা} এর মতো { } চিহ্নগুলো রেখে দিন। নতুন অনুচ্ছেদের জন্য একটি ফাঁকা লাইন দিন।</p>
       <label class="wide">বাসিন্দা বাক্য<textarea name="resident" rows="2"></textarea></label>
       <label class="wide">পরিবার বাক্য<textarea name="family" rows="2"></textarea></label>
       <label class="wide">চরিত্র বাক্য<textarea name="character" rows="4"></textarea></label>
@@ -182,6 +239,7 @@
 <script src="lib/hbjs.js"></script>
 <script src="lib/qrcode.js"></script>
 <script src="pdf.js"></script>
+<script src="types.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

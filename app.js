@@ -22,6 +22,7 @@ const DEFAULTS = {
   family: 'তিনি সম্ভ্রান্ত মুসলিম পরিবারে জন্ম গ্রহণ করিয়াছেন।',
   character: 'আমার জানামতে তাহার স্বভাব চরিত্র ভালো ও নৈতিক চরিত্র সন্তোষজনক। তিনি সমাজ, আইন-শৃঙ্খলা কিংবা রাষ্ট্র বিরোধী কোন কার্যকলাপে জড়িত নহেন।',
   fontSize: 15.5, margin: 36, headerGap: 0, headerSpace: 180,
+  custom: {},
   border: true, qr: true, watermark: false, qrPos: 'bottom', verifyUrl: '',
 };
 
@@ -64,12 +65,48 @@ function formatDate(iso, digits) {
 }
 
 /* ---- Preview ---- */
+const typeOf = id => CERT_TYPES.find(t => t.id === id) || CERT_TYPES[0];
+const currentType = () => form.elements.type.value || 'prottoyon';
+/* শিরোনাম/উপ-শিরোনাম/template: সেবা অনুযায়ী; প্রত্যয়ন পত্র আগের সেটিংসই ব্যবহার করে */
+function typeText(key, id = currentType()) {
+  if (id === 'prottoyon') return settings[key];
+  return settings.custom?.[id]?.[key] ?? typeOf(id)[key] ?? settings[key];
+}
+function heirList(v) {
+  const list = parse(v.heirs);
+  return Array.isArray(list) ? list.filter(h => h.name?.trim()) : [];
+}
+function paragraph(text) {
+  const p = document.createElement('p');
+  p.textContent = text;
+  return p;
+}
+function heirTable(v) {
+  const table = document.createElement('table');
+  const row = (cells, tag) => {
+    const tr = table.insertRow();
+    for (const c of cells) {
+      const cell = document.createElement(tag);
+      cell.textContent = c;
+      cell.dataset.pdf = 'frame';
+      tr.append(cell);
+    }
+  };
+  const n = x => (v.digits === 'bn' ? bnDigits(x) : x);
+  row(['ক্রমিক', 'ওয়ারিশের নাম', 'সম্পর্ক', 'বয়স'], 'th');
+  const heirs = heirList(v);
+  (heirs.length ? heirs : [{ name: '__________' }]).forEach((h, i) => row([n(String(i + 1)), h.name, h.relation || '', n(h.age || '')], 'td'));
+  return table;
+}
+
 function body(v) {
   const address = [
     ['বাসা/হোল্ডিংঃ ', v.house], ['ব্লক/রাস্তাঃ ', v.block], ['গ্রাম/মহল্লাঃ ', v.village],
     ['ডাকঘরঃ ', v.post], ['থানা/উপজেলাঃ ', v.thana], ['জেলাঃ ', v.district],
   ].filter(([, x]) => x).map(([l, x]) => l + x).join(', ');
   const idLabel = v.idType === 'brn' ? 'জন্মনিবন্ধন নং' : 'জাতীয় পরিচয়পত্র নং';
+  const n = x => (v.digits === 'bn' ? bnDigits(x) : x);
+  const count = heirList(v).length;
   const map = {
     'নাম': v.name, 'জন্মতারিখ': formatDate(v.dob, v.digits),
     'পরিচয়': `${idLabel}ঃ ${v.idNo || '__________'}`,
@@ -77,23 +114,137 @@ function body(v) {
     'বাসিন্দা': v.okResident ? settings.resident : '',
     'পরিবার': v.okFamily ? settings.family : '',
     'চরিত্র': v.okCharacter ? settings.character : '',
+    'বসবাস': v.since ? `${n(v.since)} সাল হইতে` : '',
+    'মৃত্যুর তারিখ': formatDate(v.deathDate, v.digits), 'আবেদনকারী': v.applicant,
+    'ওয়ারিশ সংখ্যা': count ? n(String(count)) : '',
+    'অপর নাম': v.otherName, 'প্রথম কাগজ': v.doc1, 'দ্বিতীয় কাগজ': v.doc2,
+    'পেশা': v.job, 'আয়': v.income ? n(v.income) : '', 'আয় কথায়': v.incomeWords,
   };
-  const optional = ['বাসিন্দা', 'পরিবার', 'চরিত্র'];
-  const clean = Object.fromEntries(Object.entries(map).map(([k, x]) => [k.normalize('NFC'), x]));
-  return settings.template.split(/\n\s*\n/).map(par => {
-    const p = document.createElement('p');
+  const nfc = x => x.normalize('NFC');
+  const optional = ['বাসিন্দা', 'পরিবার', 'চরিত্র', 'বসবাস'].map(nfc);
+  const clean = Object.fromEntries(Object.entries(map).map(([k, x]) => [nfc(k), x]));
+  const out = [];
+  for (const par of typeText('template').split(/\n\s*\n/)) {
+    const whole = nfc(par.trim());
+    if (whole === nfc('{ওয়ারিশ তালিকা}')) { out.push(heirTable(v)); continue; }
+    if (whole === nfc('{বক্তব্য}')) {
+      (v.otherText || '__________').split(/\n+/).forEach(line => out.push(paragraph(line.trim())));
+      continue;
+    }
     // ব্যবহারকারীর লেখা শুধু textContent হিসেবে বসে, HTML হিসেবে নয়
     let text = '';
     for (const part of par.trim().split(/(\{[^{}]+\})/)) {
       const m = part.match(/^\{(.+)\}$/);
-      const key = m && m[1].normalize('NFC');
-      if (m && key in clean) {
-        text += clean[key] || (optional.map(o => o.normalize('NFC')).includes(key) ? '' : '__________');
-      } else text += part;
+      const key = m && nfc(m[1]);
+      if (m && key in clean) text += clean[key] || (optional.includes(key) ? '' : '__________');
+      else text += part;
     }
-    p.textContent = text.replace(/[ \t]+/g, ' ').trim();
-    return p;
-  }).filter(p => p.textContent);
+    out.push(paragraph(text.replace(/[ \t]+/g, ' ').trim()));
+  }
+  return out.filter(el => el.textContent);
+}
+
+/* ---- ওয়ারিশের ঘর ---- */
+const RELATIONS = ['স্ত্রী', 'স্বামী', 'পুত্র', 'কন্যা', 'পিতা', 'মাতা', 'ভাই', 'বোন', 'অন্যান্য'];
+function syncHeirs() {
+  form.elements.heirs.value = JSON.stringify([...$('heirRows').children].map(row => Object.fromEntries(
+    [...row.querySelectorAll('[data-heir]')].map(el => [el.dataset.heir, el.value.trim()]))));
+}
+function heirRow(heir = {}) {
+  const row = document.createElement('div');
+  row.className = 'heir';
+  const field = (key, label, el) => {
+    el.dataset.heir = key;
+    el.setAttribute('aria-label', label);
+    el.value = heir[key] || (el.tagName === 'SELECT' ? RELATIONS[2] : '');
+    return el;
+  };
+  const name = document.createElement('input');
+  name.placeholder = 'ওয়ারিশের নাম';
+  const relation = document.createElement('select');
+  RELATIONS.forEach(r => relation.add(new Option(r)));
+  const age = document.createElement('input');
+  age.placeholder = 'বয়স';
+  age.inputMode = 'numeric';
+  const del = document.createElement('button');
+  del.type = 'button';
+  del.className = 'btn danger';
+  del.textContent = '✕';
+  del.setAttribute('aria-label', 'এই ওয়ারিশ বাদ দিন');
+  del.onclick = () => { row.remove(); syncHeirs(); render(); saveForm(); };
+  row.append(field('name', 'ওয়ারিশের নাম', name), field('relation', 'সম্পর্ক', relation), field('age', 'বয়স', age), del);
+  return row;
+}
+function buildHeirs() {
+  const list = parse(form.elements.heirs.value);
+  const rows = Array.isArray(list) && list.length ? list : [{}];
+  $('heirRows').replaceChildren(...rows.map(heirRow));
+}
+
+/* ---- সেবা পরিবর্তন ---- */
+function applyType() {
+  const id = currentType(), t = typeOf(id);
+  form.querySelectorAll('[data-types]').forEach(f => { f.hidden = !f.dataset.types.split(' ').includes(id); });
+  $('typeName').textContent = t.label;
+  $('typeHead').style.borderColor = t.color;
+  $('nameLabel').textContent = id === 'warish' ? 'মৃত ব্যক্তির পূর্ণ নাম' : 'ব্যক্তির পূর্ণ নাম';
+  for (const name of ['dob', 'idNo', 'mother']) {
+    const el = form.elements[name];
+    el.required = id !== 'warish';
+    el.parentElement.querySelector('.req').hidden = id === 'warish';
+  }
+}
+function setType(id) {
+  if (id === currentType()) return applyType();
+  if (editingRef !== null) resetForm(id);
+  form.elements.type.value = id;
+  for (const el of form.querySelectorAll('[name^=ok]')) el.checked = false;
+  form.querySelectorAll('.field-error').forEach(e => e.remove());
+  form.querySelectorAll('[aria-invalid]').forEach(e => e.removeAttribute('aria-invalid'));
+  $('error').hidden = true;
+  applyType();
+  fillSettings();
+  render();
+  saveForm();
+}
+
+/* ---- হোম পাতা ---- */
+function icon(t) {
+  const span = document.createElement('span');
+  span.className = 'icon';
+  span.style.background = t.color;
+  span.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[t.icon]}"/></svg>`;
+  return span;
+}
+function buildServices() {
+  $('cards').replaceChildren(...CERT_TYPES.map(t => {
+    const a = document.createElement('a');
+    a.className = 'service';
+    a.href = '#s/' + t.id;
+    a.style.borderBottomColor = t.color;
+    a.dataset.search = `${t.label} ${t.desc}`.normalize('NFC');
+    const title = document.createElement('b');
+    title.textContent = t.label;
+    const desc = document.createElement('small');
+    desc.textContent = t.desc;
+    a.append(icon(t), title, desc);
+    return a;
+  }));
+  $('menuServices').replaceChildren(...CERT_TYPES.map(t => {
+    const a = document.createElement('a');
+    a.href = '#s/' + t.id;
+    a.dataset.view = 's/' + t.id;
+    a.textContent = t.label;
+    return a;
+  }));
+}
+function fillHome() {
+  for (const k of ['orgName', 'orgSub', 'orgAddress', 'committee']) $('h-' + k).textContent = settings[k];
+  $('appName').textContent = $('f-orgName').textContent = settings.orgName;
+  $('f-orgAddress').textContent = settings.orgAddress;
+  const phone = settings.orgAddress.match(/(\+?\d[\d-]{9,}\d)/);
+  $('callBtn').hidden = !phone;
+  if (phone) $('callBtn').href = 'tel:' + phone[1].replace(/-/g, '');
 }
 
 /* ---- সংরক্ষিত ফাইল (শুধু এই ডিভাইসে) ---- */
@@ -133,67 +284,75 @@ function setEditing(ref) {
 }
 
 function updateStats() {
-  const list = records(), today = new Date().toDateString();
-  $('statTotal').textContent = list.length;
-  $('statToday').textContent = list.filter(r => new Date(r.savedAt).toDateString() === today).length;
+  const list = records();
+  $('statTotal').textContent = list.length ? `(মোট ${list.length})` : '';
+  const items = list.slice(0, 3).map(recordItem);
+  if (!items.length) items.push(emptyItem('এখনো কোনো ফাইল সংরক্ষণ করা হয়নি।'));
+  $('recentList').replaceChildren(...items);
 }
 
 function openRecord(record) {
-  resetForm();
+  const id = record.data.type || 'prottoyon';
+  resetForm(id);
   for (const el of form.elements) {
     if (!el.name || !(el.name in record.data)) continue;
     if (el.type === 'checkbox') el.checked = record.data[el.name];
     else el.value = record.data[el.name];
   }
+  form.elements.type.value = id;
+  buildHeirs();
   draftId = record.draftId;
   setEditing(record.data.ref);
+  applyType();
+  fillSettings();
   render();
   saveForm();
-  location.hash = 'home';
+  location.hash = 's/' + id;
   showView();
   scrollTo(0, 0);
 }
 
+function emptyItem(text) {
+  const li = document.createElement('li');
+  li.textContent = text;
+  return li;
+}
+function recordItem(r) {
+  const li = document.createElement('li');
+  const title = document.createElement('b');
+  title.textContent = `Ref: ${r.data.ref}`;
+  const name = document.createElement('div');
+  name.textContent = r.data.name;
+  const meta = document.createElement('div');
+  meta.className = 'meta';
+  meta.textContent = `${typeOf(r.data.type).label} · ${formatDate(r.data.date, r.data.digits)}`;
+  const row = document.createElement('div');
+  row.className = 'row';
+  const open = document.createElement('button');
+  open.type = 'button';
+  open.className = 'btn primary';
+  open.textContent = 'খুলুন / সংশোধন';
+  open.onclick = () => openRecord(r);
+  const del = document.createElement('button');
+  del.type = 'button';
+  del.className = 'btn danger';
+  del.textContent = 'মুছুন';
+  del.onclick = () => {
+    if (!confirm(`"${r.data.ref}" ফাইলটি মুছে ফেলবেন?`)) return;
+    store.set(KEY_RECORDS, JSON.stringify(records().filter(x => refKey(x.data.ref) !== refKey(r.data.ref))));
+    if (editingRef !== null && refKey(editingRef) === refKey(r.data.ref)) setEditing(null);
+    listFiles();
+    updateStats();
+    toast('ফাইলটি মুছে ফেলা হয়েছে।');
+  };
+  row.append(open, del);
+  li.append(title, name, meta, row);
+  return li;
+}
 function listFiles() {
   const q = refKey($('fileSearch').value);
-  const found = records().filter(r => refKey(r.data.ref).includes(q) || refKey(r.data.name).includes(q));
-  const items = found.map(r => {
-    const li = document.createElement('li');
-    const title = document.createElement('b');
-    title.textContent = `Ref: ${r.data.ref}`;
-    const name = document.createElement('div');
-    name.textContent = r.data.name;
-    const meta = document.createElement('div');
-    meta.className = 'meta';
-    meta.textContent = `প্যাডের তারিখ: ${formatDate(r.data.date, r.data.digits)}`;
-    const row = document.createElement('div');
-    row.className = 'row';
-    const open = document.createElement('button');
-    open.type = 'button';
-    open.className = 'btn primary';
-    open.textContent = 'খুলুন / সংশোধন';
-    open.onclick = () => openRecord(r);
-    const del = document.createElement('button');
-    del.type = 'button';
-    del.className = 'btn danger';
-    del.textContent = 'মুছুন';
-    del.onclick = () => {
-      if (!confirm(`"${r.data.ref}" ফাইলটি মুছে ফেলবেন?`)) return;
-      store.set(KEY_RECORDS, JSON.stringify(records().filter(x => refKey(x.data.ref) !== refKey(r.data.ref))));
-      if (editingRef !== null && refKey(editingRef) === refKey(r.data.ref)) setEditing(null);
-      listFiles();
-      updateStats();
-      toast('ফাইলটি মুছে ফেলা হয়েছে।');
-    };
-    row.append(open, del);
-    li.append(title, name, meta, row);
-    return li;
-  });
-  if (!items.length) {
-    const li = document.createElement('li');
-    li.textContent = q ? 'কিছু পাওয়া যায়নি।' : 'এখনো কোনো ফাইল সংরক্ষণ করা হয়নি।';
-    items.push(li);
-  }
+  const items = records().filter(r => refKey(r.data.ref).includes(q) || refKey(r.data.name).includes(q)).map(recordItem);
+  if (!items.length) items.push(emptyItem(q ? 'কিছু পাওয়া যায়নি।' : 'এখনো কোনো ফাইল সংরক্ষণ করা হয়নি।'));
   $('fileList').replaceChildren(...items);
 }
 
@@ -204,20 +363,31 @@ function toggleMenu(open) {
   $('menuBtn').setAttribute('aria-expanded', open);
   (open ? $('menuClose') : $('menuBtn')).focus();
 }
+let lastHash = null;
 function showView() {
-  const view = ['files', 'edit'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home';
+  const hash = location.hash.slice(1);
+  const service = CERT_TYPES.find(t => hash === 's/' + t.id);
+  const view = service ? 'form' : ['files', 'edit'].includes(hash) ? hash : 'home';
   $('viewHome').hidden = view !== 'home';
+  $('viewForm').hidden = view !== 'form';
   $('viewFiles').hidden = view !== 'files';
   $('viewEdit').hidden = view !== 'edit';
-  document.querySelector('.actions').hidden = view !== 'home';
-  document.querySelectorAll('#drawer a').forEach(a => a.toggleAttribute('aria-current', false));
-  document.querySelector(`#drawer a[data-view="${view}"]`).setAttribute('aria-current', 'page');
+  document.querySelector('.actions').hidden = view !== 'form';
+  document.body.classList.toggle('noactions', view !== 'form');
+  const key = service ? hash : view;
+  document.querySelectorAll('#drawer a').forEach(a => {
+    if (a.dataset.view === key) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  });
+  if (view === 'home') { fillHome(); updateStats(); }
   if (view === 'files') listFiles();
   if (view === 'edit') {
     $('findMsg').hidden = true;
     $('refList').replaceChildren(...records().map(r => new Option(r.data.name, r.data.ref)));
   }
-  if (view === 'home') applyZoom();
+  if (service) { setType(service.id); render(); applyZoom(); }
+  if (hash !== lastHash) scrollTo(0, 0);
+  lastHash = hash;
 }
 
 function makeQR(v) {
@@ -241,9 +411,11 @@ function makeQR(v) {
 
 function render() {
   const v = values();
-  for (const k of ['orgName', 'orgSub', 'orgAddress', 'title', 'committee', 'committeeAddress', 'applies', 'subtitle']) {
+  for (const k of ['orgName', 'orgSub', 'orgAddress', 'committee', 'committeeAddress', 'applies']) {
     $('v-' + k).textContent = settings[k];
   }
+  $('v-title').textContent = typeText('title');
+  $('v-subtitle').textContent = v.type === 'other' && v.otherTitle ? v.otherTitle : typeText('subtitle');
   $('v-ref').textContent = v.ref || '__________';
   $('v-date').textContent = formatDate(v.date, v.digits) || '__________';
   $('v-body').replaceChildren(...body(v));
@@ -322,9 +494,10 @@ function validate() {
   let first = null;
   form.querySelectorAll('.field-error').forEach(e => e.remove());
   for (const el of form.elements) {
-    if (!el.name || el.type === 'checkbox') continue;
+    if (!el.name || el.tagName === 'FIELDSET' || el.closest('fieldset[hidden]')) continue;
     let problem = '';
-    if (el.required && !el.value.trim()) problem = 'এই ঘরটি পূরণ করুন।';
+    if (el.type === 'checkbox') { if (el.required && !el.checked) problem = 'যাচাই করে টিক দিন।'; }
+    else if (el.required && !el.value.trim()) problem = 'এই ঘরটি পূরণ করুন।';
     else if (el.name === 'dob' && el.value && el.value > new Date().toLocaleDateString('en-CA')) problem = 'জন্ম তারিখ ভবিষ্যতের হতে পারে না।';
     el.toggleAttribute('aria-invalid', !!problem);
     if (problem) {
@@ -332,9 +505,14 @@ function validate() {
       const s = document.createElement('span');
       s.className = 'field-error';
       s.textContent = problem;
-      el.after(s);
+      if (el.type === 'checkbox') el.parentElement.after(s);
+      else el.after(s);
       first = first || el;
     }
+  }
+  if (!first && currentType() === 'warish' && !heirList(values()).length) {
+    first = $('heirRows').querySelector('input');
+    first.setAttribute('aria-invalid', 'true');
   }
   $('error').hidden = !first;
   $('error').textContent = first ? 'লাল চিহ্নিত ঘরগুলো ঠিক করুন।' : '';
@@ -391,11 +569,12 @@ async function download() {
 }
 
 /* ---- সেটিংস ---- */
+const PER_TYPE = ['title', 'subtitle', 'template'];
 function fillSettings() {
   for (const el of settingsForm.elements) {
     if (!el.name) continue;
     if (el.type === 'checkbox') el.checked = settings[el.name];
-    else el.value = settings[el.name];
+    else el.value = PER_TYPE.includes(el.name) ? typeText(el.name) : settings[el.name];
     if (el.type === 'range') el.parentElement.querySelector('output').textContent = el.value;
   }
 }
@@ -404,7 +583,10 @@ function saveSettings() { store.set(KEY_SETTINGS, JSON.stringify(settings)); }
 settingsForm.addEventListener('input', e => {
   const el = e.target;
   if (!el.name) return;
-  settings[el.name] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? Number(el.value) : el.value;
+  const value = el.type === 'checkbox' ? el.checked : el.type === 'range' ? Number(el.value) : el.value;
+  const id = currentType();
+  if (PER_TYPE.includes(el.name) && id !== 'prottoyon') settings.custom = { ...settings.custom, [id]: { ...settings.custom?.[id], [el.name]: value } };
+  else settings[el.name] = value;
   if (el.type === 'range') el.parentElement.querySelector('output').textContent = el.value;
   saveSettings();
   render();
@@ -462,8 +644,11 @@ function saveForm() {
   if ($('remember').checked) store.set(KEY_FORM, JSON.stringify({ ...values(), draftId, editingRef }));
   else store.del(KEY_FORM);
 }
-function resetForm() {
+function resetForm(type = currentType()) {
   form.reset();
+  form.elements.type.value = type;
+  form.elements.heirs.value = '';
+  buildHeirs();
   form.querySelectorAll('.field-error').forEach(e => e.remove());
   form.querySelectorAll('[aria-invalid]').forEach(e => e.removeAttribute('aria-invalid'));
   $('error').hidden = true;
@@ -475,10 +660,11 @@ function resetForm() {
 }
 form.addEventListener('input', e => {
   if (e.target.id === 'remember') return saveForm();
+  if (e.target.dataset.heir) syncHeirs();
   if (e.target.name === 'ref' && editingRef === null) draftId = newId();
   if (e.target.hasAttribute('aria-invalid')) {
     e.target.removeAttribute('aria-invalid');
-    e.target.parentElement.querySelector('.field-error')?.remove();
+    (e.target.type === 'checkbox' ? e.target.parentElement.parentElement : e.target.parentElement).querySelector('.field-error')?.remove();
     if (!form.querySelector('[aria-invalid]')) $('error').hidden = true;
   }
   render();
@@ -508,9 +694,16 @@ $('btnPrint').onclick = () => { if (validate() && saveRecord()) window.print(); 
 $('btnSave').onclick = () => { if (validate() && saveRecord()) toast('ফাইলটি সংরক্ষণ হয়েছে।'); };
 $('menuBtn').onclick = () => toggleMenu(true);
 $('menuClose').onclick = $('shade').onclick = () => toggleMenu(false);
-$('drawer').querySelectorAll('a').forEach(a => a.addEventListener('click', () => toggleMenu(false)));
+$('drawer').addEventListener('click', e => { if (e.target.closest('a')) toggleMenu(false); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('drawer').hidden) toggleMenu(false); });
 addEventListener('hashchange', showView);
+$('cancelEdit').onclick = () => { resetForm(); form.elements.ref.focus(); };
+$('addHeir').onclick = () => { $('heirRows').append(heirRow()); syncHeirs(); saveForm(); };
+$('goServices').onclick = e => { e.preventDefault(); $('services').scrollIntoView({ behavior: 'smooth' }); };
+$('serviceSearch').oninput = e => {
+  const q = e.target.value.trim().normalize('NFC');
+  $('cards').querySelectorAll('a').forEach(a => { a.hidden = !a.dataset.search.includes(q); });
+};
 $('fileSearch').oninput = listFiles;
 $('findForm').onsubmit = e => {
   e.preventDefault();
@@ -518,11 +711,6 @@ $('findForm').onsubmit = e => {
   $('findMsg').hidden = !!record;
   $('findMsg').textContent = record ? '' : 'এই রেফারেন্সে কোনো ফাইল পাওয়া যায়নি। "আগের ফাইল" তালিকা দেখুন।';
   if (record) { $('findRef').value = ''; openRecord(record); }
-};
-$('newCert').onclick = () => {
-  if (editingRef === null && values().name && !confirm('ফর্মের অসংরক্ষিত তথ্য মুছে যাবে। চালিয়ে যাবেন?')) return;
-  resetForm();
-  form.elements.ref.focus();
 };
 let oldTitle = document.title;
 addEventListener('beforeprint', () => { oldTitle = document.title; document.title = fileName().slice(0, -4); });
@@ -564,9 +752,12 @@ for (const el of form.elements) {
     $('remember').checked = true;
   }
 }
+buildHeirs();
 if (saved.draftId) draftId = saved.draftId;
 if (saved.editingRef) setEditing(saved.editingRef);
 if (!form.elements.date.value) form.elements.date.value = new Date().toLocaleDateString('en-CA');
+buildServices();
+applyType();
 fillSettings();
 network();
 render();

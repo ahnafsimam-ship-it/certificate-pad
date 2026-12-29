@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "প্রত্যয়নপত্র খসড়া প্যাড",
-  "short_name": "প্রত্যয়ন প্যাড",
+  "name": "NON LOCAL RELIEF COMMITTEE সনদ সেবা",
+  "short_name": "NLR সনদ",
   "description": "বাংলা ও ইংরেজি প্রত্যয়নপত্রের খসড়া PDF তৈরি",
   "lang": "bn",
   "start_url": "./",
