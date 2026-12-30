@@ -637,14 +637,16 @@ function saveApply() {
 function passKey(ask) {
   let key = store.get('certpad.key');
   if (!key && ask) {
-    key = prompt('সিঙ্ক পাসওয়ার্ড দিন') || '';
+    key = (prompt('সিঙ্ক পাসওয়ার্ড দিন') || '').trim();
     if (key) store.set('certpad.key', key);
   }
   return key;
 }
 async function cloud(body) {
-  const res = await fetch(CLOUD_URL, { method: 'POST', body: JSON.stringify({ key: passKey(), ...body }) });
-  const out = await res.json();
+  let res, out;
+  try { res = await fetch(CLOUD_URL, { method: 'POST', body: JSON.stringify({ key: passKey(), ...body }) }); }
+  catch { throw new Error('net'); }
+  try { out = await res.json(); } catch { throw new Error('script'); }
   if (!out.ok) {
     if (out.error === 'key') store.del('certpad.key');
     throw new Error(out.error);
@@ -657,7 +659,15 @@ async function sync() {
     const out = await cloud({ records: allRecords() });
     putRecords(out.records);
     updateStats();
-  } catch { toast('অনলাইনে জমা হয়নি। ইন্টারনেট ও পাসওয়ার্ড দেখুন।', true); }
+    if (out.sheetError) toast('ফাইল জমা হয়েছে, কিন্তু Google Sheet হয়নি: ' + out.sheetError, true);
+  } catch (e) {
+    const why = {
+      key: 'পাসওয়ার্ড মেলেনি। Code.gs-এর PASSWORD হুবহু লিখুন।',
+      net: 'সার্ভারে পৌঁছানো যায়নি। ইন্টারনেট এবং Deploy-এর "Who has access: Anyone" দেখুন।',
+      script: 'Apps Script-এ সমস্যা। অনুমতি (Allow) ও New version Deploy দেখুন।'
+    };
+    toast('অনলাইনে জমা হয়নি। ' + (why[e.message] || e.message), true);
+  }
 }
 
 async function download() {
