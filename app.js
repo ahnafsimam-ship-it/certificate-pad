@@ -447,25 +447,41 @@ function showView() {
   lastHash = hash;
 }
 
+// গোল কোণার সংযুক্ত নকশা; তিন কোণার বড় ঘর চারকোনাই থাকে, যাতে সহজে স্ক্যান হয়
+function qrShape(qr) {
+  const n = qr.getModuleCount(), squares = [], lines = [];
+  const corner = (r, c) => (r < 7 && (c < 7 || c >= n - 7)) || (r >= n - 7 && c < 7);
+  const dot = (r, c) => r < n && c < n && qr.isDark(r, c) && !corner(r, c);
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+    if (qr.isDark(r, c) && corner(r, c)) squares.push([c, r]);
+    if (!dot(r, c)) continue;
+    const x = c + 0.5, y = r + 0.5;
+    lines.push([x, y, x, y]);
+    if (dot(r, c + 1)) lines.push([x, y, x + 1, y]);
+    if (dot(r + 1, c)) lines.push([x, y, x, y + 1]);
+  }
+  return { n, squares, lines };
+}
+
 function makeQR(v) {
   if (!settings.qr || isApply()) return null;
   const ref = v.ref || 'NOREF';
   let data = [settings.watermark ? 'UNVERIFIED-DRAFT' : '', `Ref: ${ref}`, `Name: ${v.name}`,
     v.father && `Father: ${v.father}`, v.mother && `Mother: ${v.mother}`,
     'This Certificate is Valid.'].filter(Boolean).join('\n');
-  if (CLOUD_URL) data = `${CLOUD_URL}?v=${draftId}`;
-  else {
-    const bytes = new TextEncoder().encode(JSON.stringify([ref, v.name, v.father, v.mother, settings.watermark ? 1 : 0]));
-    data = new URL('verify.html', location.href).href.split('#')[0] + '#' + btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_');
-  }
-  if (!CLOUD_URL && /^https:\/\//i.test(settings.verifyUrl)) {
-    try {
-      const url = new URL(settings.verifyUrl);
-      url.searchParams.set('ref', ref);
-      url.searchParams.set('id', draftId);
-      data = url.href;
-    } catch { /* ভুল URL হলে reference-ই থাকবে */ }
-  }
+  // কালো যাচাই-পাতা (verify.html): বাংলা অক্ষর ১ বাইটে রাখা হয়, তাতে QR হালকা থাকে
+  const flags = (v.okResident !== false ? 1 : 0) + (v.okFamily !== false ? 2 : 0) + (v.okCharacter !== false ? 4 : 0)
+    + (v.deathDate ? 8 : 0) + (settings.watermark ? 16 : 0);
+  const packed = [ref, v.name, v.father, v.mother, v.house, v.block, v.village, v.post, v.thana, v.district, flags]
+    .map(x => String(x || '').replace(/\n/g, ' ')).join('\n').normalize('NFC');
+  const bytes = Array.from(packed, ch => {
+    const c = ch.charCodeAt(0);
+    if (c < 128) return c;
+    if (c >= 0x980 && c <= 0x9ff) return c - 0x900;
+    return { '\u0964': 124, '\u200c': 1, '\u200d': 2 }[ch] || 63;
+  });
+  data = new URL('verify.html', location.href).href.split('#')[0] + '#2.'
+    + btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
   const qr = qrcode(0, 'M');
   qr.addData(data);
@@ -513,7 +529,9 @@ function render() {
   if (qrObject) {
     const slot = $(settings.qrPos === 'header' ? 'qrHead' : 'qrFoot');
     const holder = document.createElement('div');
-    holder.innerHTML = qrObject.createSvgTag({ cellSize: 2, margin: 4, scalable: true });
+    const { n, squares, lines } = qrShape(qrObject);
+    holder.innerHTML = `<svg viewBox="-2 -2 ${n + 4} ${n + 4}"><path d="${squares.map(([x, y]) => `M${x} ${y}h1v1h-1z`).join('')}"/>`
+      + `<path fill="none" stroke="#000" stroke-linecap="round" d="${lines.map(([a, b, c, d]) => `M${a} ${b}L${c} ${d}`).join('')}" stroke-width="1"/></svg>`;
     const caption = document.createElement('div');
     caption.textContent = 'Scan to Verify';
     slot.append(holder, caption);

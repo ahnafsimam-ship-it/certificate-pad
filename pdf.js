@@ -176,12 +176,13 @@ const CertPDF = (() => {
     data.words.forEach(w => drawText(w));
 
     if (qr && qrBox) {
-      const n = qr.getModuleCount(), quiet = 2, m = qrBox.w / (n + quiet * 2);
+      const { n, squares, lines } = qrShape(qr), quiet = 2, m = qrBox.w / (n + quiet * 2);
+      const px = x => qrBox.x + (x + quiet) * m, py = y => qrBox.y + (y + quiet) * m;
       ops += '0 0 0 rg\n';
-      for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
-        if (qr.isDark(r, c)) ops += fillRect(qrBox.x + (c + quiet) * m, qrBox.y + (r + quiet) * m, m, m);
-      }
-      ops += 'f\n';
+      squares.forEach(([x, y]) => { ops += fillRect(px(x), py(y), m, m); });
+      ops += `f q 0 0 0 RG 1 J ${num(m * S)} w\n`;
+      lines.forEach(([a, b, c, d]) => { ops += `${X(px(a))} ${Y(py(b))} m ${X(px(c))} ${Y(py(d))} l\n`; });
+      ops += 'S Q\n';
     }
 
     // Watermark: সেটিংসে চালু থাকলে
