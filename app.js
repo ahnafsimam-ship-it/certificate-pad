@@ -695,6 +695,30 @@ function listDay() {
   $('dayList').replaceChildren(...(list.length ? list.map(recordItem) : [emptyItem('এই তারিখে কোনো কাজ নেই।')]));
 }
 
+/* ---- ফোনে ব্যাকআপ ---- */
+$('btnBackup').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(allRecords())], { type: 'application/json' }));
+  a.download = `NLRC-backup-${new Date().toLocaleDateString('en-CA')}.json`;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+};
+$('restoreFile').onchange = async e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  try {
+    const list = JSON.parse(await file.text()).filter(r => r?.draftId && r.savedAt && r.data?.ref !== undefined && r.data.name !== undefined);
+    if (!list.length || !putRecords(list)) throw new Error('empty');
+    listFiles();
+    updateStats();
+    sync();
+    toast('ব্যাকআপ থেকে ফাইল ফিরিয়ে আনা হয়েছে।');
+  } catch { toast('ব্যাকআপ ফাইলটি পড়া যায়নি।', true); }
+};
+
 /* ---- সেটিংস ---- */
 const PER_TYPE = ['title', 'subtitle', 'template'];
 function fillSettings() {
@@ -802,7 +826,7 @@ form.addEventListener('submit', e => e.preventDefault());
 $('applyText').oninput = render;
 $('btnReset').onclick = () => { if (isApply()) { $('applyText').value = ''; render(); return; } if (confirm('ফর্মের সব তথ্য মুছে যাবে। চালিয়ে যাবেন?')) { resetForm(); toast('ফর্ম খালি করা হয়েছে।'); } };
 $('clearAll').onclick = () => {
-  if (!confirm('ফর্ম, সেটিংস ও আপলোড করা ছবি রিসেট হবে। আগের ফাইল থাকবে। চালিয়ে যাবেন?')) return;
+  if (!confirm('ফর্ম, সেটিংস ও আপলোড করা ছবি রিসেট হবে। সংরক্ষিত ফাইল থাকবে। চালিয়ে যাবেন?')) return;
   [KEY_SETTINGS, KEY_FORM, KEY_IMG + 'logo', KEY_IMG + 'letterhead'].forEach(store.del);
   settings = { ...DEFAULTS, addrVersion: 3 };
   fillSettings();
@@ -841,7 +865,7 @@ $('findForm').onsubmit = e => {
   e.preventDefault();
   const record = findRecord($('findRef').value);
   $('findMsg').hidden = !!record;
-  $('findMsg').textContent = record ? '' : 'এই রেফারেন্সে কোনো ফাইল পাওয়া যায়নি। "আগের ফাইল" তালিকা দেখুন।';
+  $('findMsg').textContent = record ? '' : 'এই রেফারেন্সে কোনো ফাইল পাওয়া যায়নি। "সংরক্ষিত ফাইল" তালিকা দেখুন।';
   if (record) { $('findRef').value = ''; openRecord(record); }
 };
 let oldTitle = document.title;

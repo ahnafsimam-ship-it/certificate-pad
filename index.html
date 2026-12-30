@@ -24,7 +24,7 @@
 <nav id="drawer" aria-label="মেনু" hidden>
   <div class="drawerhead"><b>মেনু</b><button type="button" id="menuClose" class="btn light" aria-label="মেনু বন্ধ করুন">✕</button></div>
   <a href="#home" data-view="home">হোম</a>
-  <a href="#files" data-view="files">আগের ফাইল</a>
+  <a href="#files" data-view="files">সংরক্ষিত ফাইল</a>
   <a href="#edit" data-view="edit">সংশোধন</a>
   <a href="#daily" data-view="daily">দৈনিক তালিকা</a>
   <p class="drawerlabel">সেবাসমূহ</p>
@@ -61,9 +61,11 @@
 </section>
 
 <section id="viewFiles" class="panel" hidden>
-  <h2>আগের ফাইল</h2>
+  <h2>সংরক্ষিত ফাইল</h2>
   <p class="hint">এই তালিকা এই ফোনে সংরক্ষিত থাকে।</p>
   <label>খুঁজুন (রেফারেন্স বা নাম)<input id="fileSearch" type="search"></label>
+  <p><button type="button" class="btn primary" id="btnBackup">ব্যাকআপ ডাউনলোড</button>
+    <label class="btn">ব্যাকআপ ফিরিয়ে আনুন<input type="file" id="restoreFile" accept=".json,application/json" hidden></label></p>
   <ul id="fileList" class="records"></ul>
 </section>
 
@@ -76,7 +78,7 @@
 
 <section id="viewEdit" class="panel" hidden>
   <h2>সংশোধন</h2>
-  <p class="hint">আগের ফাইলের রেফারেন্স নম্বর লিখে খুঁজুন।</p>
+  <p class="hint">সংরক্ষিত ফাইলের রেফারেন্স নম্বর লিখে খুঁজুন।</p>
   <form id="findForm" autocomplete="off">
     <label>রেফারেন্স নম্বর<input id="findRef" list="refList" required></label>
     <datalist id="refList"></datalist>
@@ -165,7 +167,7 @@
     <label class="check"><input type="checkbox" id="remember"> এই ডিভাইসে ফর্মের তথ্য মনে রাখুন (ঐচ্ছিক)</label>
     <p id="error" class="msg bad" role="alert" hidden></p>
     <button type="button" class="btn navy wideBtn" id="btnSave">তথ্য সংরক্ষণ করুন</button>
-    <p class="hint">সংরক্ষণ, Download বা Print করলে তথ্য এই ডিভাইসের "আগের ফাইল"-এ জমা হয়।</p>
+    <p class="hint">সংরক্ষণ, Download বা Print করলে তথ্য এই ডিভাইসের "সংরক্ষিত ফাইল"-এ জমা হয়।</p>
   </form>
 
   <details class="card" id="settingsBox">
