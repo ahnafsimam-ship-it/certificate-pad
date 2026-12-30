@@ -99,7 +99,8 @@
     <input type="hidden" name="type" value="prottoyon">
     <p class="hint"><b class="req">*</b> চিহ্নিত ঘর অবশ্যই পূরণ করতে হবে।</p>
     <div class="grid">
-      <label>রেফারেন্স নম্বর <b class="req">*</b><input name="ref" required></label>
+      <label>রেফারেন্স নম্বর <b class="req">*</b><input name="ref" list="refList" required></label>
+      <p class="hint" id="lastRef"></p>
       <label>প্যাডের তারিখ <b class="req">*</b><input name="date" type="date" required></label>
       <label class="wide"><span id="nameLabel">ব্যক্তির পূর্ণ নাম</span> <b class="req">*</b><input name="name" required></label>
       <label class="wide">ইংরেজি নাম (PDF ফাইলের নাম) <b class="req">*</b><input name="nameEn" required placeholder="Md. Karim" pattern="[A-Za-z .'\-]+"></label>
