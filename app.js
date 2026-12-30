@@ -472,7 +472,7 @@ function makeQR(v) {
   // কালো যাচাই-পাতা (verify.html): বাংলা অক্ষর ১ বাইটে রাখা হয়, তাতে QR হালকা থাকে
   const flags = (v.okResident !== false ? 1 : 0) + (v.okFamily !== false ? 2 : 0) + (v.okCharacter !== false ? 4 : 0)
     + (v.deathDate ? 8 : 0) + (settings.watermark ? 16 : 0);
-  const packed = [ref, v.name, v.father, v.mother, v.house, v.block, v.village, v.post, v.thana, v.district, flags]
+  const packed = [ref, v.name, v.father, v.mother, v.house, v.block, v.village, v.post, v.thana, v.district, flags, v.idType, v.idNo]
     .map(x => String(x || '').replace(/\n/g, ' ')).join('\n').normalize('NFC');
   const bytes = Array.from(packed, ch => {
     const c = ch.charCodeAt(0);

@@ -5,8 +5,8 @@ body{margin:0;padding:16px;background:#121212;color:#fff;font:15px/1.7 sans-seri
 header{display:flex;gap:10px;align-items:center;text-align:center}header img{width:56px;height:56px;background:#fff;border-radius:50%;object-fit:contain;padding:3px;box-sizing:border-box}
 header div{flex:1}h1{font:bold 16px/1.3 serif;margin:0;color:#d9b8ff}header p{margin:2px 0;font-size:12px;line-height:1.4}
 h2{text-align:center;text-decoration:underline;font-size:21px;margin:22px 0 14px}
-.ref{display:flex;flex-wrap:wrap;margin-bottom:18px}.ref b,.ref span{border:1px solid #555;padding:2px 6px;margin:0 -1px -1px 0}.ref span{flex:1;text-align:center}
-table{border-collapse:collapse;margin:0 0 18px 12px}td{vertical-align:top;padding:1px 0}td:first-child{width:105px}
+.ref{display:flex;flex-wrap:nowrap;margin-bottom:18px;font-size:14px}.ref b,.ref span{border:1px solid #555;padding:3px 0;margin-right:-1px;white-space:nowrap}.ref b{padding:3px 5px}.ref span{flex:1 1 0;min-width:0;text-align:center}
+table{border-collapse:collapse;margin:0 0 18px 12px}td{vertical-align:top;padding:1px 0}td:first-child{width:105px;padding-right:6px}
 .ok{text-align:center;color:#69f0ae;font-weight:bold;margin-top:24px}.bad{text-align:center;color:#ff8a80}
 </style></head><body><main>
 <header><img src="assets/img/logo.png" alt="NLRC"><div><h1>NON LOCAL RELIEF COMMITTEE</h1><p>Zone #A, Ganeve Camp, Mohammadpur, Dhaka-1207<br>Mobile: 01996-851965</p></div></header>
@@ -33,17 +33,19 @@ function show() {
       d = [a[0], a[1], a[2], a[3], '', '', '', '', '', '', a[4] ? 16 : 0];
     }
     const [ref, name, father, mother, house, block, village, post, thana, district] = d, flags = Number(d[10]);
-    if (d.length !== 11 || !name) throw new Error('bad');
+    if ((d.length !== 11 && d.length !== 13) || !name) throw new Error('bad');
     const row = (label, value) => value ? '<tr><td>' + label + '</td><td>: ' + value + '</td></tr>' : '';
-    const address = [['বাসা/হোল্ডিংঃ ', house], ['ব্লক/রাস্তাঃ ', block], ['গ্রাম/মহল্লাঃ ', village], ['ডাকঘরঃ ', post], ['থানাঃ ', thana], ['জেলাঃ ', district]]
+    const address = [['', house], ['ব্লক/রাস্তাঃ ', block], ['গ্রাম/মহল্লাঃ ', village], ['ডাকঘরঃ ', post], ['থানাঃ ', thana], ['জেলাঃ ', district]]
       .filter(x => x[1]).map(x => x[0] + esc(bn(x[1]))).join('<br>');
     const text = !v2 || flags & 8 ? '' : [
-      flags & 1 ? 'তিনি জেনেভা ক্যাম্পের বসবাসকারী ও বাসিন্দা।' : '',
+      flags & 1 ? 'তিনি ক্যাম্পে বসবাসকারী ও বাসিন্দা।' : '',
       flags & 2 ? 'তিনি সম্ভ্রান্ত মুসলিম পরিবারে জন্ম গ্রহণ করিয়াছেন।' : '',
       flags & 4 ? 'আমার জানামতে তাহার স্বভাব চরিত্র ভালো ও নৈতিক চরিত্র সন্তোষজনক। তিনি সমাজ, আইন-শৃঙ্খলা কিংবা রাষ্ট্র বিরোধী কোন কার্যকলাপে জড়িত নহেন।' : ''
     ].filter(Boolean).join(' ');
-    out.innerHTML = '<h2>প্রত্যয়নপত্র</h2><div class="ref"><b>রেফারেন্স নং :</b>' + Array.from(bn(ref), c => '<span>' + esc(c) + '</span>').join('')
-      + '</div><p>এই মর্মে প্রত্যয়ন করা যাইতেছে যে;</p><table>' + row('নাম', esc(name)) + row('পিতার নাম', esc(father)) + row('মাতার নাম', esc(mother)) + row('ঠিকানা', address)
+    const digits = String(ref || '').replace(/[^0-9০-৯]/g, '') || ref; // যাচাই পাতায় শুধু সংখ্যা
+    const idRow = row(d[11] === 'brn' ? 'জন্ম নিবন্ধন নম্বর' : 'জাতীয় পরিচয়পত্র নম্বর', esc(bn(d[12])));
+    out.innerHTML = '<h2>প্রত্যয়নপত্র</h2><div class="ref"><b>রেফারেন্স নং :</b>' + Array.from(bn(digits), c => '<span>' + esc(c) + '</span>').join('')
+      + '</div><p>এই মর্মে প্রত্যয়ন করা যাইতেছে যে;</p><table>' + row('নাম', esc(name)) + row('পিতার নাম', esc(father)) + row('মাতার নাম', esc(mother)) + row('ঠিকানা', address) + idRow
       + '</table><p>' + text + '</p>' + (flags & 16 ? '<p class="bad">খসড়া — যাচাইকৃত নয়</p>' : '<p class="ok">✔ This Certificate is Valid.</p>');
   } catch { out.innerHTML = '<h2 class="bad">প্রত্যয়নপত্রটি পাওয়া যায়নি।</h2>'; }
 }
