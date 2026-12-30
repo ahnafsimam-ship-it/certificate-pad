@@ -316,8 +316,16 @@ function setEditing(ref) {
   $('editBanner').querySelector('span').textContent = ref === null ? '' : `সংরক্ষিত ফাইল খোলা আছে: ${ref}। পরিবর্তন করে "তথ্য সংরক্ষণ করুন" বা Download চাপুন।`;
 }
 
+/* আগের রেফারেন্স নম্বরের তালিকা, সর্বশেষটি সবার উপরে */
+function fillRefs() {
+  const list = records().filter(r => r.data.type !== 'apply');
+  $('refList').replaceChildren(...list.map(r => new Option(r.data.name, r.data.ref)));
+  $('lastRef').textContent = list.length ? `সর্বশেষ রেফারেন্স: ${list[0].data.ref} (${list[0].data.name})` : '';
+}
+
 function updateStats() {
   const list = records();
+  fillRefs();
   $('statTotal').textContent = list.length ? `(মোট ${list.length})` : '';
   const items = list.slice(0, 3).map(recordItem);
   if (!items.length) items.push(emptyItem('এখনো কোনো ফাইল সংরক্ষণ করা হয়নি।'));
@@ -431,7 +439,7 @@ function showView() {
   if (view === 'files') listFiles();
   if (view === 'edit') {
     $('findMsg').hidden = true;
-    $('refList').replaceChildren(...records().map(r => new Option(r.data.name, r.data.ref)));
+    fillRefs();
   }
   if (service) setType(service.id);
   if (view === 'form') { render(); applyZoom(); }
