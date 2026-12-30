@@ -254,6 +254,12 @@ function buildServices() {
   const link = document.createElement('a');
   link.href = '#apply'; link.dataset.view = 'apply'; link.textContent = 'আবেদনপত্র';
   $('menuServices').lastElementChild.before(link);
+  const menuIcons = { home: 'home', files: 'files', edit: 'edit', daily: 'cal', apply: 'apply' };
+  document.querySelectorAll('#drawer a').forEach(a => {
+    const id = a.dataset.view;
+    const name = menuIcons[id] || typeOf(id.slice(2)).icon;
+    a.insertAdjacentHTML('afterbegin', `<svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`);
+  });
 }
 function fillHome() {
   for (const k of ['orgName', 'orgSub', 'orgAddress', 'committee']) $('h-' + k).textContent = settings[k];
@@ -440,7 +446,11 @@ function makeQR(v) {
     v.father && `Father: ${v.father}`, v.mother && `Mother: ${v.mother}`,
     'This Certificate is Valid.'].filter(Boolean).join('\n');
   if (CLOUD_URL) data = `${CLOUD_URL}?v=${draftId}`;
-  else if (/^https:\/\//i.test(settings.verifyUrl)) {
+  else {
+    const bytes = new TextEncoder().encode(JSON.stringify([ref, v.name, v.father, v.mother, settings.watermark ? 1 : 0]));
+    data = new URL('verify.html', location.href).href.split('#')[0] + '#' + btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_');
+  }
+  if (!CLOUD_URL && /^https:\/\//i.test(settings.verifyUrl)) {
     try {
       const url = new URL(settings.verifyUrl);
       url.searchParams.set('ref', ref);
@@ -633,37 +643,13 @@ async function cloud(body) {
   }
   return out;
 }
-async function sync(manual) {
-  if (!CLOUD_URL || !passKey(manual)) {
-    if (manual) toast('অনলাইন সিঙ্ক এখনো চালু করা হয়নি।', true);
-    return;
-  }
+async function sync() {
+  if (!CLOUD_URL || !passKey(true)) return;
   try {
     const out = await cloud({ records: allRecords() });
     putRecords(out.records);
     updateStats();
-    if (location.hash === '#files') listFiles();
-    if (location.hash === '#daily') listDay();
-    if (manual) toast('সিঙ্ক সম্পন্ন হয়েছে।');
-  } catch {
-    if (manual) toast('সিঙ্ক হয়নি। ইন্টারনেট ও পাসওয়ার্ড দেখুন।', true);
-  }
-}
-async function publish(blob) {
-  if (!CLOUD_URL || isApply() || !passKey(true)) return;
-  const id = draftId, name = fileName();
-  try {
-    blob = blob || await buildBlob();
-    const pdf = await new Promise((done, fail) => {
-      const reader = new FileReader();
-      reader.onload = () => done(reader.result.split(',')[1]);
-      reader.onerror = fail;
-      reader.readAsDataURL(blob);
-    });
-    await cloud({ id, name, pdf });
-  } catch {
-    toast('অনলাইনে জমা হয়নি। QR চালু করতে ইন্টারনেটসহ আবার Save করুন।', true);
-  }
+  } catch { toast('অনলাইনে জমা হয়নি। ইন্টারনেট ও পাসওয়ার্ড দেখুন।', true); }
 }
 
 async function download() {
@@ -682,7 +668,6 @@ async function download() {
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
     toast('PDF ডাউনলোড হয়েছে: ' + a.download);
-    publish(blob);
   } catch (e) {
     console.error(e);
     toast('PDF তৈরি করা যায়নি। আবার চেষ্টা করুন।', true);
@@ -825,8 +810,8 @@ $('btnPreview').onclick = () => {
   $('preview').scrollIntoView({ behavior: 'smooth' });
 };
 $('btnDownload').onclick = download;
-$('btnPrint').onclick = () => { if (validate() && (isApply() ? saveApply() : saveRecord())) { window.print(); publish(); } };
-$('btnSave').onclick = () => { if (validate() && saveRecord()) { toast('ফাইলটি সংরক্ষণ হয়েছে।'); publish(); } };
+$('btnPrint').onclick = () => { if (validate() && (isApply() ? saveApply() : saveRecord())) { window.print(); } };
+$('btnSave').onclick = () => { if (validate() && saveRecord()) { toast('ফাইলটি সংরক্ষণ হয়েছে।'); } };
 $('menuBtn').onclick = () => toggleMenu(true);
 $('menuClose').onclick = $('shade').onclick = () => toggleMenu(false);
 $('drawer').addEventListener('click', e => { if (e.target.closest('a')) toggleMenu(false); });
@@ -841,20 +826,6 @@ $('serviceSearch').oninput = e => {
 };
 $('fileSearch').oninput = listFiles;
 $('dayPick').onchange = listDay;
-$('syncNow').onclick = () => sync(true);
-$('backup').onclick = () => {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(allRecords())], { type: 'application/json' }));
-  a.download = `NLRC-backup-${new Date().toLocaleDateString('en-CA')}.json`;
-  a.click();
-};
-$('restore').onchange = async e => {
-  try {
-    const list = JSON.parse(await e.target.files[0].text());
-    if (!list.every(r => r.draftId && r.savedAt && r.data) || !putRecords(list)) throw new Error();
-    listFiles(); sync(); toast('ব্যাকআপ ফেরত এসেছে।');
-  } catch { toast('ব্যাকআপ ফাইলটি পড়া যায়নি।', true); }
-};
 addEventListener('online', () => sync());
 document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
 navigator.storage?.persist?.();

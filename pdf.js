@@ -6,6 +6,7 @@ const CertPDF = (() => {
     R: ['assets/fonts/SolaimanLipi-Regular.ttf', 'SolaimanLipi'],
     B: ['assets/fonts/SolaimanLipi-Bold.ttf', 'SolaimanLipi-Bold'],
     T: ['assets/fonts/Tinos-Bold.ttf', 'Tinos-Bold'],
+    TR: ['assets/fonts/LiberationSerif-Regular.ttf', 'LiberationSerif'],
   };
   let engine;
 
@@ -89,8 +90,8 @@ const CertPDF = (() => {
         const list = [...range.getClientRects()].filter(r => r.width > 0);
         if (list.length !== 1) return false;
         const text = node.data.slice(start, end);
-        let key = tinos ? 'T' : bangla;
-        if (key === 'T' && shape('T', text).some(g => g.g === 0)) key = bangla;
+        let key = /^[\x21-\x7e]+$/.test(text) ? (weight >= 600 ? 'T' : 'TR') : bangla;
+        if (key[0] === 'T' && shape('T', text).some(g => g.g === 0)) key = bangla;
         const f = engine.fonts[key], b = box(list[0]);
         words.push({
           text, key, size, x: b.x, color: cs.color,
@@ -99,9 +100,9 @@ const CertPDF = (() => {
         });
         return true;
       };
-      for (const m of node.data.matchAll(/\S+/g)) {
+      // ইংরেজি ও বাংলা অংশ আলাদা করে, যাতে ইংরেজি Times New Roman-ধাঁচে বসে
+      for (const m of node.data.matchAll(/[\x21-\x7e]+|[^\s\x21-\x7e]+/g)) {
         if (add(m.index, m.index + m[0].length)) continue;
-        // লাইন ভেঙে যাওয়া লম্বা শব্দ: অক্ষর-গুচ্ছ ধরে বসানো
         for (const g of segmenter.segment(m[0])) add(m.index + g.index, m.index + g.index + g.segment.length);
       }
     }

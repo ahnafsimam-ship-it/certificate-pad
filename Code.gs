@@ -45,11 +45,11 @@ function doPost(e) {
 }
 function doGet(e) {
   const id = String(e.parameter.v || '');
-  const record = load().filter(r => r.draftId === id)[0];
-  const pdf = /^[0-9A-F]{10}$/.test(id) && record && !record.deleted ? file(id + '.pdf') : null;
-  const body = pdf
-    ? '<iframe src="https://drive.google.com/file/d/' + pdf.getId() + '/preview" style="width:100%;height:85vh;border:0"></iframe><h2 style="color:#0b7a4b">This Certificate is Valid.</h2>'
+  const r = load().filter(x => x.draftId === id && !x.deleted)[0];
+  const esc = t => String(t || '').replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');
+  const body = r
+    ? '<p>রেফারেন্স নং: ' + esc(r.data.ref) + '</p><p>নাম: ' + esc(r.data.name) + '</p><p>পিতার নাম: ' + esc(r.data.father) + '</p><p>মাতার নাম: ' + esc(r.data.mother) + '</p><h2 style="color:#0b7a4b">This is a Valid Certificate.</h2>'
     : '<h2 style="color:#b91c1c">Certificate not found.</h2>';
-  return HtmlService.createHtmlOutput('<div style="font-family:sans-serif;text-align:center">' + body + '</div>')
+  return HtmlService.createHtmlOutput('<div style="font-family:\'Times New Roman\',serif;color:#000;text-align:center;font-size:20px">' + body + '</div>')
     .setTitle('NLRC').addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
