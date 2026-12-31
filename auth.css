@@ -11,3 +11,14 @@
 .auth-note.no{background:#b91c1c;border-color:#ef4444}
 .auth-menu{display:block;width:100%;padding:14px 18px;border:0;border-top:1px solid #d8dee8;background:none;text-align:left;font:700 16px 'TNR','SolaimanLipi',sans-serif;color:#10284a}
 @media print{#gate,.auth-note{display:none}}
+.dmy{display:flex;gap:8px;margin-top:4px}
+.dmy input{flex:1;min-width:0}
+.dmy button{width:52px;border:1px solid #b9c4d4;border-radius:10px;background:#fff;font-size:20px}
+input.dmy-native{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;padding:0;border:0}
+.lang-btn{display:block;margin:10px auto;padding:10px 22px;border:2px solid #0b7a4b;border-radius:10px;background:#fff;color:#0b7a4b;font:700 16px 'TNR','SolaimanLipi',sans-serif}
+html.dark{color-scheme:dark}
+html.dark body,html.dark #viewHome,html.dark .wrap{background:#0f1724;color:#e5e7eb}
+html.dark .panel,html.dark form.card,html.dark #applyBox,html.dark #cards>*,html.dark .records li,html.dark #drawer,html.dark #drawer a,html.dark .banner,html.dark .banner div,html.dark fieldset,html.dark #gate,html.dark #gate form{background:#1b2638!important;color:#e5e7eb!important;border-color:#334155}
+html.dark :is(h2,h3,h4,p,label,legend,li,b,strong,small,span):not(#page *){color:#e5e7eb}
+html.dark :is(input,select,textarea):not(#page *),html.dark .dmy button{background:#0f1724;color:#e5e7eb;border-color:#475569}
+html.dark .auth-menu{color:#e5e7eb;border-color:#334155}

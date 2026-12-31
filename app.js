@@ -1054,3 +1054,111 @@ document.fonts.load('700 20px "SolaimanLipi"', 'ক').then(() => document.fonts.
   Object.assign(banner.style, { background: '#fff', paddingTop: '0', margin: '18px 0' });
   $('statTotal').closest('h3').before(banner);
 })();
+
+/* ---- ডাকঘর, তারিখ (দিন/মাস/বছর), ভাষা ও ডার্ক মোড ---- */
+(() => {
+  /* ১) ডাকঘর তালিকা */
+  const old = document.querySelector('input[name="post"]');
+  if (old) {
+    const s = document.createElement('select');
+    s.name = 'post';
+    const saved = old.value;
+    [['নির্বাচন করুন', ''], ...['মোহাম্মদপুর-১২০৭', 'মিরপুর-১২১৬', 'পল্লবী-১২১৬'].map(x => [x, x])]
+      .forEach(([t, v]) => s.add(new Option(t, v)));
+    if (saved && ![...s.options].some(o => o.value === saved)) s.add(new Option(saved, saved));
+    s.value = saved;
+    // পুরনো ফাইল খুললে আগের ডাকঘর যেন হারিয়ে না যায়
+    const proto = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+    Object.defineProperty(s, 'value', {
+      get: () => proto.get.call(s),
+      set: v => { if (v && ![...s.options].some(o => o.value === v)) s.add(new Option(v, v)); proto.set.call(s, v); },
+    });
+    old.replaceWith(s);
+  }
+
+  /* ৩) তারিখ: dd/mm/yyyy, হাতে লেখা ও ক্যালেন্ডার দুটোই */
+  const native = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+  const refreshers = [];
+  function enhance(el) {
+    if (el.dataset.dmy) return;
+    el.dataset.dmy = '1';
+    const row = document.createElement('span'), text = document.createElement('input'), pick = document.createElement('button');
+    row.className = 'dmy';
+    text.inputMode = 'numeric'; text.placeholder = 'dd/mm/yyyy'; text.maxLength = 10;
+    pick.type = 'button'; pick.textContent = '📅'; pick.setAttribute('aria-label', 'ক্যালেন্ডার');
+    row.append(text, pick);
+    el.after(row);
+    el.classList.add('dmy-native');
+    el.tabIndex = -1;
+    let typing = false;
+    const refresh = () => { if (!typing) text.value = native.get.call(el).split('-').reverse().join('/'); };
+    Object.defineProperty(el, 'value', { get: () => native.get.call(el), set: v => { native.set.call(el, v); refresh(); } });
+    text.addEventListener('input', e => {
+      e.stopPropagation();
+      const d = text.value.replace(/[০-৯]/g, c => '০১২৩৪৫৬৭৮৯'.indexOf(c)).replace(/\D/g, '').slice(0, 8);
+      text.value = [d.slice(0, 2), d.slice(2, 4), d.slice(4)].filter(Boolean).join('/');
+      const iso = `${d.slice(4)}-${d.slice(2, 4)}-${d.slice(0, 2)}`;
+      const date = new Date(iso);
+      const valid = d.length === 8 && !isNaN(date) && date.toISOString().startsWith(iso);
+      typing = true;
+      native.set.call(el, valid ? iso : '');
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+      typing = false;
+    });
+    el.addEventListener('change', refresh);
+    pick.onclick = () => { try { el.showPicker(); } catch { el.focus(); el.click(); } };
+    refreshers.push(refresh);
+    refresh();
+  }
+  const dates = () => document.querySelectorAll('input[type="date"]').forEach(enhance);
+  document.addEventListener('reset', () => setTimeout(() => refreshers.forEach(f => f())));
+
+  /* ২) বাংলা / English (সনদের লেখা বাংলাই থাকে) */
+  const EN = Object.fromEntries(`অ্যাপ ইনস্টল=Install App|মেনু=Menu|হোম=Home|‹ হোম=‹ Home|আগের ফাইল=Previous Files|সংশোধন=Correction|দৈনিক তালিকা=Daily List|সেবাসমূহ=Services|সনদ ও প্রত্যয়ন সেবা সমূহ=Certificate Services|সনদ ও প্রত্যয়ন সেবাসমূহ=Certificate Services|আমাদের সেবাসমূহ:=Our services:|ফোন করুন=Call|সাম্প্রতিক ফাইল=Recent Files|কীভাবে ব্যবহার করবেন=How to use|সেবা নির্বাচন করুন=Choose a service|তথ্য পূরণ করে যাচাই করুন=Fill in and verify|PDF ডাউনলোড বা প্রিন্ট করুন=Download or print the PDF|সেবা খুঁজুন (যেমন: ওয়ারিশ)=Search services|খুঁজুন (রেফারেন্স বা নাম)=Search (reference or name)|তারিখ=Date|রেফারেন্স নম্বর=Reference number|ফাইল খুলুন=Open file|আগের ফাইলের রেফারেন্স নম্বর লিখে খুঁজুন।=Find a file by its reference number.|এই তালিকা এই ফোনে সংরক্ষিত থাকে।=This list is saved on this phone.|প্রত্যয়ন পত্র=Testimonial|চারিত্রিক ও সাধারণ প্রত্যয়ন=Character and general|নাগরিক সনদ=Citizenship Certificate|নাগরিকত্বের সনদ=Proof of citizenship|ওয়ারিশ সনদ=Succession Certificate|মৃত ব্যক্তির ওয়ারিশ তালিকা=List of heirs|স্থায়ী বাসিন্দা সনদ=Permanent Resident|এলাকায় স্থায়ী বসবাসের সনদ=Proof of residence|একই ব্যক্তির সনদ=Same Person Certificate|দুই কাগজে দুই নাম হলে=For two names on documents|নতুন ভোটার প্রত্যয়ন=New Voter Testimonial|ভোটার তালিকায় নাম তোলার জন্য=For voter registration|মাসিক আয় প্রত্যয়ন=Monthly Income|পেশা ও মাসিক আয়=Occupation and income|মৃত ব্যক্তির প্রত্যয়ন=Deceased Person|মৃত্যু সংক্রান্ত প্রত্যয়ন=Death-related|আবেদনপত্র=Application|অন্যান্য=Others|ব্যক্তির তথ্য=Personal details|চিহ্নিত ঘর অবশ্যই পূরণ করতে হবে।=Marked fields are required.|প্যাডের তারিখ=Pad date|ব্যক্তির পূর্ণ নাম=Full name|ইংরেজি নাম (PDF ফাইলের নাম)=English name (PDF file name)|পরিচয়পত্রের ধরন=ID type|জাতীয় পরিচয়পত্র=National ID|জন্মনিবন্ধন=Birth registration|নম্বর (ঐচ্ছিক)=Number (optional)|জন্ম তারিখ (ঐচ্ছিক)=Date of birth (optional)|পিতার নাম=Father’s name|মাতার নাম=Mother’s name|বাসা/হোল্ডিং নম্বর=House/holding number|ব্লক/রাস্তা=Block/road|গ্রাম/মহল্লা=Village/area|ডাকঘর=Post office|থানা/উপজেলা=Thana/Upazila|জেলা=District|বসবাস=Residence|মৃত্যুর তারিখ=Date of death|আবেদনকারীর নাম=Applicant’s name|পেশা=Occupation|মাসিক আয় (টাকা)=Monthly income (Tk)|নতুন ফাইল শুরু করুন=Start a new file|তথ্য সংরক্ষণ করুন=Save details|সেটিংস=Settings|পাসওয়ার্ড পরিবর্তন=Change password|নতুন রিকভারি কোড=New recovery code|লগ-আউট=Log out|ডার্ক মোড=Dark mode|লাইট মোড=Light mode`
+    .normalize('NFC').split('|').map(p => p.split('=')));
+  let en = localStorage.getItem('certpad.lang') === 'en';
+  const lang = document.createElement('button');
+  lang.type = 'button'; lang.className = 'lang-btn';
+  const convert = bn => { const k = bn.trim().normalize('NFC'); return en && Object.hasOwn(EN, k) ? EN[k] : bn; };
+  function translate() {
+    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+      const p = n.parentElement;
+      // value ছাড়া option-এর লেখাই সনদে যায়, তাই বদলানো হয় না
+      if (p === lang || p.closest('#page,script,svg') || (p.tagName === 'OPTION' && !p.hasAttribute('value'))) continue;
+      if (n.shown !== n.data) n.bn = n.data;
+      const want = convert(n.bn);
+      if (n.data !== want) n.data = want;
+      n.shown = want;
+    }
+    document.querySelectorAll('[placeholder]').forEach(el => {
+      el.dataset.ph ||= el.placeholder;
+      el.placeholder = convert(el.dataset.ph);
+    });
+    lang.textContent = en ? 'English' : 'বাংলা';
+  }
+  lang.onclick = () => { en = !en; localStorage.setItem('certpad.lang', en ? 'en' : 'bn'); translate(); };
+  const call = [...document.querySelectorAll('a,button')].find(e => e.textContent.includes('ফোন করুন'));
+  if (call) call.after(lang); else document.querySelector('.bar')?.append(lang);
+
+  /* ৪) ডার্ক / লাইট মোড, "অন্যান্য"-এর নিচে */
+  const mode = document.createElement('button');
+  mode.type = 'button'; mode.className = 'auth-menu';
+  const paint = dark => {
+    document.documentElement.classList.toggle('dark', dark);
+    mode.textContent = dark ? 'লাইট মোড' : 'ডার্ক মোড';
+  };
+  mode.onclick = () => {
+    const dark = !document.documentElement.classList.contains('dark');
+    localStorage.setItem('certpad.dark', dark ? '1' : '');
+    paint(dark);
+  };
+  $('menuServices').after(mode);
+  paint(localStorage.getItem('certpad.dark') === '1');
+
+  dates();
+  translate();
+  new MutationObserver(() => { dates(); translate(); })
+    .observe(document.body, { childList: true, subtree: true, characterData: true });
+})();
