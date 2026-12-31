@@ -1136,7 +1136,8 @@ document.fonts.load('700 20px "SolaimanLipi"', 'ক').then(() => document.fonts.
       el.dataset.ph ||= el.placeholder;
       el.placeholder = convert(el.dataset.ph);
     });
-    lang.textContent = en ? 'English' : 'বাংলা';
+    const label = en ? 'English' : 'বাংলা';
+    if (lang.textContent !== label) lang.textContent = label;
   }
   lang.onclick = () => { en = !en; localStorage.setItem('certpad.lang', en ? 'en' : 'bn'); translate(); };
   const call = [...document.querySelectorAll('a,button')].find(e => e.textContent.includes('ফোন করুন'));
