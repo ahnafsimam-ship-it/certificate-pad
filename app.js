@@ -1159,9 +1159,9 @@ document.fonts.load('700 20px "SolaimanLipi"', 'ক').then(() => document.fonts.
     .home-actions-equal > .home-action-service,
     .home-actions-equal > .home-action-call,
     .home-actions-equal > .home-action-language { box-sizing:border-box !important; width:100% !important; min-width:0 !important; min-height:76px !important; height:100% !important; margin:0 !important; padding:10px 5px !important; display:flex !important; align-items:center !important; justify-content:center !important; text-align:center !important; font-size:clamp(14px,3.6vw,19px) !important; line-height:1.35 !important; border:2px solid !important; border-radius:14px !important; white-space:normal !important; overflow-wrap:anywhere; }
-    .home-actions-equal > .home-action-service { border-color:#53d3a2 !important; }
-    .home-actions-equal > .home-action-call { border-color:#e5b65d !important; }
-    .home-actions-equal > .home-action-language { border-color:#78b7ef !important; }
+    .home-actions-equal > .home-action-service { background:#b8f2d7 !important; color:#07583d !important; border-color:#53d3a2 !important; }
+    .home-actions-equal > .home-action-call { background:#f7d88a !important; color:#674508 !important; border-color:#e5b65d !important; }
+    .home-actions-equal > .home-action-language { background:#c9e6ff !important; color:#124b78 !important; border-color:#78b7ef !important; }
     .dmy input { font-size:16px; }
   `;
   document.head.append(homeStyle);
