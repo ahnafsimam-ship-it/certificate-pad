@@ -333,7 +333,7 @@ function updateStats() {
 }
 
 function setValue(el, value) {
-  if (el.name === 'thana' && value && ![...el.options].some(o => o.value === value)) el.add(new Option(value));
+  if (['thana', 'village'].includes(el.name) && value && ![...el.options].some(o => o.value === value)) el.add(new Option(value));
   el.value = value;
 }
 function openRecord(record) {
@@ -1095,8 +1095,12 @@ document.fonts.load('700 20px "SolaimanLipi"', 'ক').then(() => document.fonts.
     Object.defineProperty(el, 'value', { get: () => native.get.call(el), set: v => { native.set.call(el, v); refresh(); } });
     text.addEventListener('input', e => {
       e.stopPropagation();
-      const d = text.value.replace(/[০-৯]/g, c => '০১২৩৪৫৬৭৮৯'.indexOf(c)).replace(/\D/g, '').slice(0, 8);
-      text.value = [d.slice(0, 2), d.slice(2, 4), d.slice(4)].filter(Boolean).join('-');
+      const raw = text.value.replace(/[০-৯]/g, c => '০১২৩৪৫৬৭৮৯'.indexOf(c));
+      const d = raw.replace(/\D/g, '').slice(0, 8);
+      const separators = (raw.match(/[-/]/g) || []).length;
+      text.value = d.slice(0, 2)
+        + (d.length > 2 || separators > 0 ? '-' + d.slice(2, 4) : '')
+        + (d.length > 4 || separators > 1 ? '-' + d.slice(4) : '');
       const iso = `${d.slice(4)}-${d.slice(2, 4)}-${d.slice(0, 2)}`;
       const date = new Date(iso);
       const valid = d.length === 8 && !isNaN(date) && date.toISOString().startsWith(iso);
