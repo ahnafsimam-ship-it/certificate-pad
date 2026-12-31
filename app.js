@@ -1041,3 +1041,16 @@ document.fonts.load('700 20px "SolaimanLipi"', 'ক').then(() => document.fonts.
   setInterval(check, 60000);
   document.addEventListener('visibilitychange', check);
 })();
+
+/* ---- হোম ব্যানার: নতুন ছবি উপরে, লেখা নিচে; জায়গা "সাম্প্রতিক ফাইল"-এর আগে ---- */
+(() => {
+  const banner = document.querySelector('.banner');
+  if (!banner) return;
+  const img = document.createElement('img');
+  img.src = 'hero.jpg';
+  img.alt = 'অনলাইনে নাগরিক সেবা';
+  Object.assign(img.style, { display: 'block', width: '100%', height: 'auto' });
+  banner.prepend(img);
+  Object.assign(banner.style, { background: '#fff', paddingTop: '0', margin: '18px 0' });
+  $('statTotal').closest('h3').before(banner);
+})();
