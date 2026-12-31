@@ -941,3 +941,95 @@ updateStats();
 showView();
 sync();
 document.fonts.load('700 20px "SolaimanLipi"', 'ক').then(() => document.fonts.ready).then(() => { render(); applyZoom(); });
+
+/* ---- লগইন সুরক্ষা: প্রতি ২৪ ঘণ্টায় একবার ---- */
+(() => {
+  const AUTH = 'certpad.auth', SESSION = 'certpad.session', DAY = 86400000;
+  const css = document.createElement('link');
+  css.rel = 'stylesheet'; css.href = 'auth.css';
+  document.head.append(css);
+
+  const digits = t => t.replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/\D/g, '');
+  const hex = b => Array.from(new Uint8Array(b), x => x.toString(16).padStart(2, '0')).join('');
+  const random = n => hex(crypto.getRandomValues(new Uint8Array(n)));
+  async function hash(text, salt) {
+    const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(text), 'PBKDF2', false, ['deriveBits']);
+    return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode(salt), iterations: 150000 }, key, 256));
+  }
+  const account = () => parse(localStorage.getItem(AUTH));
+  const active = () => { const age = Date.now() - Number(localStorage.getItem(SESSION)); return age >= 0 && age < DAY; };
+
+  function note(text, ok) {
+    const n = document.createElement('div');
+    n.className = 'auth-note ' + (ok ? 'ok' : 'no');
+    n.setAttribute('role', 'alert');
+    n.textContent = text;
+    document.body.append(n);
+    setTimeout(() => n.remove(), 3000);
+  }
+
+  const gate = document.createElement('div');
+  gate.id = 'gate';
+  const lockPage = on => [...document.body.children].forEach(el => { if (el !== gate) el.inert = on; });
+  const close = () => { lockPage(false); gate.remove(); };
+
+  const FIELDS = {
+    phone: ['ফোন নাম্বার', 'tel'], old: ['বর্তমান পাসওয়ার্ড', 'password'], code: ['রিকভারি কোড', 'text'],
+    pass: ['লগইন পাসওয়ার্ড', 'password'], again: ['পাসওয়ার্ড আবার লিখুন', 'password'],
+  };
+  const MODES = {
+    login: ['লগইন করুন', ['phone', 'pass'], 'লগইন'],
+    setup: ['নতুন লগইন তৈরি করুন', ['phone', 'pass', 'again'], 'তৈরি করুন'],
+    change: ['পাসওয়ার্ড পরিবর্তন', ['old', 'pass', 'again'], 'পরিবর্তন করুন'],
+    forgot: ['পাসওয়ার্ড ভুলে গেছেন', ['phone', 'code', 'pass', 'again'], 'নতুন পাসওয়ার্ড দিন'],
+  };
+
+  function open(mode) {
+    const [title, fields, action] = MODES[mode];
+    gate.innerHTML = `<form><img src="assets/img/logo.png" alt=""><h2>${title}</h2>`
+      + fields.map(f => `<label>${FIELDS[f][0]}<input name="${f}" type="${FIELDS[f][1]}" required></label>`).join('')
+      + `<button class="main">${action}</button>`
+      + (mode === 'login' ? '<button type="button" class="link" data-go="forgot">পাসওয়ার্ড ভুলে গেছেন?</button>' : '')
+      + (mode === 'change' || mode === 'forgot' ? '<button type="button" class="link" data-go="back">ফিরে যান</button>' : '')
+      + '</form>';
+    document.body.append(gate);
+    lockPage(true);
+    const form = gate.firstChild;
+    const back = gate.querySelector('[data-go="back"]');
+    if (back) back.onclick = () => (active() ? close() : open('login'));
+    const forgot = gate.querySelector('[data-go="forgot"]');
+    if (forgot) forgot.onclick = () => open('forgot');
+    form.onsubmit = async e => {
+      e.preventDefault();
+      const v = Object.fromEntries(new FormData(form));
+      const a = account();
+      if ('again' in v && (v.pass.length < 6 || v.pass !== v.again)) return note('পাসওয়ার্ড অন্তত ৬ অক্ষরের ও দুই ঘরে একই হতে হবে', false);
+      const phone = digits(v.phone || '');
+      if (mode === 'setup' && phone.length < 11) return note('সঠিক ফোন নাম্বার দিন', false);
+      if (mode === 'login' && (phone !== a.phone || await hash(v.pass, a.salt) !== a.pass)) return note('লগ-ইন ব্যর্থ হয়েছে', false);
+      if (mode === 'change' && await hash(v.old, a.salt) !== a.pass) return note('বর্তমান পাসওয়ার্ড ভুল', false);
+      if (mode === 'forgot' && (phone !== a.phone || await hash(v.code.trim().toLowerCase(), a.salt) !== a.code)) return note('ফোন নাম্বার বা রিকভারি কোড ভুল', false);
+      if (mode !== 'login') {
+        const salt = mode === 'setup' ? random(16) : a.salt;
+        const code = mode === 'setup' ? random(5) : null;
+        localStorage.setItem(AUTH, JSON.stringify({ phone: mode === 'change' ? a.phone : phone, salt, pass: await hash(v.pass, salt), code: code ? await hash(code, salt) : a.code }));
+        if (code) alert(`আপনার রিকভারি কোড: ${code}\n\nএখনই কাগজে লিখে রাখুন। পাসওয়ার্ড ভুলে গেলে এটি লাগবে, আর দেখানো হবে না।`);
+      }
+      localStorage.setItem(SESSION, String(Date.now()));
+      close();
+      note(mode === 'change' ? 'পাসওয়ার্ড পরিবর্তন হয়েছে' : 'লগ-ইন সফল হয়েছে', true);
+    };
+  }
+
+  const menu = $('menuServices').parentElement;
+  [['পাসওয়ার্ড পরিবর্তন', () => open('change')], ['লগ-আউট', () => { localStorage.removeItem(SESSION); open('login'); }]].forEach(([text, run]) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'auth-menu'; b.textContent = text; b.onclick = run;
+    menu.append(b);
+  });
+
+  const check = () => { if (!gate.isConnected && !active()) open(account().pass ? 'login' : 'setup'); };
+  check();
+  setInterval(check, 60000);
+  document.addEventListener('visibilitychange', check);
+})();

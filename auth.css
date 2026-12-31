@@ -1,0 +1,13 @@
+#gate{position:fixed;inset:0;z-index:1000;overflow:auto;background:#eef4f2;display:flex;padding:20px}
+#gate form{margin:auto;width:100%;max-width:380px;background:#fff;border-radius:18px;padding:24px;box-shadow:0 10px 30px #10284a26;color:#10284a}
+#gate img{display:block;margin:auto;width:84px}
+#gate h2{text-align:center;margin:12px 0 18px;padding-bottom:8px;border-bottom:4px solid #0b7a4b}
+#gate label{display:block;margin-bottom:12px;font-weight:700}
+#gate input{display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:12px;border:1px solid #b9c4d4;border-radius:10px;font:inherit}
+#gate .main{width:100%;padding:13px;border:0;border-radius:10px;background:#0b7a4b;color:#fff;font:700 18px 'TNR','SolaimanLipi',sans-serif}
+#gate .link{display:block;margin:14px auto 0;border:0;background:none;color:#0b7a4b;font:inherit}
+.auth-note{position:fixed;top:20px;left:20px;right:20px;z-index:1001;max-width:380px;margin:auto;padding:14px;border:3px solid;border-radius:12px;color:#fff;text-align:center;font-weight:700}
+.auth-note.ok{background:#0b7a4b;border-color:#22c55e}
+.auth-note.no{background:#b91c1c;border-color:#ef4444}
+.auth-menu{display:block;width:100%;padding:14px 18px;border:0;border-top:1px solid #d8dee8;background:none;text-align:left;font:700 16px 'TNR','SolaimanLipi',sans-serif;color:#10284a}
+@media print{#gate,.auth-note{display:none}}
