@@ -981,6 +981,7 @@ document.fonts.load('700 20px "SolaimanLipi"', 'ক').then(() => document.fonts.
     login: ['লগইন করুন', ['phone', 'pass'], 'লগইন'],
     setup: ['নতুন লগইন তৈরি করুন', ['phone', 'pass', 'again'], 'তৈরি করুন'],
     change: ['পাসওয়ার্ড পরিবর্তন', ['old', 'pass', 'again'], 'পরিবর্তন করুন'],
+    recode: ['নতুন রিকভারি কোড', ['old'], 'কোড নিন'],
     forgot: ['পাসওয়ার্ড ভুলে গেছেন', ['phone', 'code', 'pass', 'again'], 'নতুন পাসওয়ার্ড দিন'],
   };
 
@@ -990,7 +991,7 @@ document.fonts.load('700 20px "SolaimanLipi"', 'ক').then(() => document.fonts.
       + fields.map(f => `<label>${FIELDS[f][0]}<input name="${f}" type="${FIELDS[f][1]}" required></label>`).join('')
       + `<button class="main">${action}</button>`
       + (mode === 'login' ? '<button type="button" class="link" data-go="forgot">পাসওয়ার্ড ভুলে গেছেন?</button>' : '')
-      + (mode === 'change' || mode === 'forgot' ? '<button type="button" class="link" data-go="back">ফিরে যান</button>' : '')
+      + (mode === 'change' || mode === 'forgot' || mode === 'recode' ? '<button type="button" class="link" data-go="back">ফিরে যান</button>' : '')
       + '</form>';
     document.body.append(gate);
     lockPage(true);
@@ -1009,6 +1010,13 @@ document.fonts.load('700 20px "SolaimanLipi"', 'ক').then(() => document.fonts.
       if (mode === 'login' && (phone !== a.phone || await hash(v.pass, a.salt) !== a.pass)) return note('লগ-ইন ব্যর্থ হয়েছে', false);
       if (mode === 'change' && await hash(v.old, a.salt) !== a.pass) return note('বর্তমান পাসওয়ার্ড ভুল', false);
       if (mode === 'forgot' && (phone !== a.phone || await hash(v.code.trim().toLowerCase(), a.salt) !== a.code)) return note('ফোন নাম্বার বা রিকভারি কোড ভুল', false);
+      if (mode === 'recode') {
+        if (await hash(v.old, a.salt) !== a.pass) return note('বর্তমান পাসওয়ার্ড ভুল', false);
+        const fresh = random(5);
+        localStorage.setItem(AUTH, JSON.stringify({ ...a, code: await hash(fresh, a.salt) }));
+        alert(`আপনার নতুন রিকভারি কোড: ${fresh}\n\nএখনই কাগজে লিখে রাখুন। আগের কোডটি আর চলবে না।`);
+        return close();
+      }
       if (mode !== 'login') {
         const salt = mode === 'setup' ? random(16) : a.salt;
         const code = mode === 'setup' ? random(5) : null;
@@ -1022,7 +1030,7 @@ document.fonts.load('700 20px "SolaimanLipi"', 'ক').then(() => document.fonts.
   }
 
   const menu = $('menuServices').parentElement;
-  [['পাসওয়ার্ড পরিবর্তন', () => open('change')], ['লগ-আউট', () => { localStorage.removeItem(SESSION); open('login'); }]].forEach(([text, run]) => {
+  [['পাসওয়ার্ড পরিবর্তন', () => open('change')], ['নতুন রিকভারি কোড', () => open('recode')], ['লগ-আউট', () => { localStorage.removeItem(SESSION); open('login'); }]].forEach(([text, run]) => {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'auth-menu'; b.textContent = text; b.onclick = run;
     menu.append(b);
