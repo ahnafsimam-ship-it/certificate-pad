@@ -1084,19 +1084,19 @@ document.fonts.load('700 20px "SolaimanLipi"', 'ক').then(() => document.fonts.
     el.dataset.dmy = '1';
     const row = document.createElement('span'), text = document.createElement('input'), pick = document.createElement('button');
     row.className = 'dmy';
-    text.inputMode = 'numeric'; text.placeholder = 'dd/mm/yyyy'; text.maxLength = 10;
+    text.inputMode = 'numeric'; text.placeholder = 'dd-mm-yyyy'; text.maxLength = 10;
     pick.type = 'button'; pick.textContent = '📅'; pick.setAttribute('aria-label', 'ক্যালেন্ডার');
     row.append(text, pick);
     el.after(row);
     el.classList.add('dmy-native');
     el.tabIndex = -1;
     let typing = false;
-    const refresh = () => { if (!typing) text.value = native.get.call(el).split('-').reverse().join('/'); };
+    const refresh = () => { if (!typing) text.value = native.get.call(el).split('-').reverse().join('-'); };
     Object.defineProperty(el, 'value', { get: () => native.get.call(el), set: v => { native.set.call(el, v); refresh(); } });
     text.addEventListener('input', e => {
       e.stopPropagation();
       const d = text.value.replace(/[০-৯]/g, c => '০১২৩৪৫৬৭৮৯'.indexOf(c)).replace(/\D/g, '').slice(0, 8);
-      text.value = [d.slice(0, 2), d.slice(2, 4), d.slice(4)].filter(Boolean).join('/');
+      text.value = [d.slice(0, 2), d.slice(2, 4), d.slice(4)].filter(Boolean).join('-');
       const iso = `${d.slice(4)}-${d.slice(2, 4)}-${d.slice(0, 2)}`;
       const date = new Date(iso);
       const valid = d.length === 8 && !isNaN(date) && date.toISOString().startsWith(iso);
@@ -1142,6 +1142,29 @@ document.fonts.load('700 20px "SolaimanLipi"', 'ক').then(() => document.fonts.
   lang.onclick = () => { en = !en; localStorage.setItem('certpad.lang', en ? 'en' : 'bn'); translate(); };
   const call = [...document.querySelectorAll('a,button')].find(e => e.textContent.includes('ফোন করুন'));
   if (call) call.after(lang); else document.querySelector('.bar')?.append(lang);
+  // তিনটি হোম বাটন একই সারি ও সমান প্রস্থ; পরিচিতি তাদের নিচে।
+  const choose = $('goServices');
+  if (call && choose && call.parentElement === choose.parentElement && lang.parentElement === choose.parentElement) {
+    const actions = choose.parentElement;
+    actions.classList.add('home-actions-equal');
+    choose.classList.add('home-action-service');
+    call.classList.add('home-action-call');
+    lang.classList.add('home-action-language');
+    const banner = document.querySelector('.banner');
+    if (banner) actions.after(banner);
+  }
+  const homeStyle = document.createElement('style');
+  homeStyle.textContent = `
+    .home-actions-equal { display:grid !important; grid-template-columns:repeat(3,minmax(0,1fr)) !important; gap:clamp(6px,2vw,14px) !important; align-items:stretch !important; }
+    .home-actions-equal > .home-action-service,
+    .home-actions-equal > .home-action-call,
+    .home-actions-equal > .home-action-language { box-sizing:border-box !important; width:100% !important; min-width:0 !important; min-height:76px !important; height:100% !important; margin:0 !important; padding:10px 5px !important; display:flex !important; align-items:center !important; justify-content:center !important; text-align:center !important; font-size:clamp(14px,3.6vw,19px) !important; line-height:1.35 !important; border:2px solid !important; border-radius:14px !important; white-space:normal !important; overflow-wrap:anywhere; }
+    .home-actions-equal > .home-action-service { border-color:#53d3a2 !important; }
+    .home-actions-equal > .home-action-call { border-color:#e5b65d !important; }
+    .home-actions-equal > .home-action-language { border-color:#78b7ef !important; }
+    .dmy input { font-size:16px; }
+  `;
+  document.head.append(homeStyle);
 
   /* ৪) ডার্ক / লাইট মোড, "অন্যান্য"-এর নিচে */
   const mode = document.createElement('button');
